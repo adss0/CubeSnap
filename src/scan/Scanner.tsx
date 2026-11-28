@@ -1,10 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { FACES, FACE_COLOR, FACE_NAME, type Face } from '../cube/colors'
-import { classifyStickers, defaultSquare, type Detection, type Rgb } from './colorDetection'
+import { COLOR_HEX, FACES, FACE_COLOR, FACE_NAME, type Color, type Face } from '../cube/colors'
+import { classifyStickers, defaultSquare, sampleFace, type Detection, type Rgb } from './colorDetection'
 import { FrameAdjuster } from './FrameAdjuster'
 import { frameFromFile, frameFromVideo, type Frame } from './frames'
 import { SCAN_STEPS } from './scanOrder'
 import { useCamera } from './useCamera'
+import { useLiveReadout } from './useLiveReadout'
 
 type Capture = { samples: Rgb[]; thumbnail: string }
 
@@ -19,6 +20,8 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
   const [frame, setFrame] = useState<Frame>()
   const [uploadError, setUploadError] = useState<string>()
   const [videoSize, setVideoSize] = useState({ width: 1, height: 1 })
+  const [autoCapture, setAutoCapture] = useState(true)
+  const [justCaptured, setJustCaptured] = useState<Face>()
   const fileInput = useRef<HTMLInputElement>(null)
   const camera = useCamera(true)
   const step = SCAN_STEPS[stepIndex]
@@ -43,15 +46,35 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
     }
   }
 
-  const confirm = (samples: Rgb[]) => {
-    if (!frame) return
-    const next = { ...captures, [step.face]: { samples, thumbnail: frame.url } }
+  const saveCapture = (samples: Rgb[], thumbnail: string) => {
+    const next = { ...captures, [step.face]: { samples, thumbnail } }
     setCaptures(next)
     setFrame(undefined)
     const remaining = SCAN_STEPS.findIndex((s, i) => i > stepIndex && !next[s.face])
     const firstMissing = SCAN_STEPS.findIndex((s) => !next[s.face])
     setStepIndex(remaining !== -1 ? remaining : firstMissing !== -1 ? firstMissing : stepIndex)
   }
+
+  const confirm = (samples: Rgb[]) => {
+    if (!frame) return
+    saveCapture(samples, frame.url)
+    setJustCaptured(undefined)
+  }
+
+  /** Auto-capture: the face has read steadily and its centre is the colour this step expects. */
+  const captureIfExpected = (guesses: Color[]) => {
+    const video = camera.videoRef.current
+    if (!autoCapture || frame || captures[step.face] || guesses[4] !== FACE_COLOR[step.face] || !video) return
+    const still = frameFromVideo(video)
+    saveCapture(sampleFace(still.pixels, defaultSquare(still.width, still.height)), still.url)
+    setJustCaptured(step.face)
+  }
+
+  const liveGuesses = useLiveReadout(
+    camera.videoRef,
+    camera.state === 'live' && frame === undefined && !allCaptured,
+    captureIfExpected,
+  )
 
   const finish = () => {
     const samples = FACES.flatMap((face) => captures[face]?.samples ?? [])
@@ -110,7 +133,9 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
             aria-hidden="true"
           >
             {Array.from({ length: 9 }, (_, i) => (
-              <span key={i} className="grid-cell" />
+              <span key={i} className="grid-cell">
+                {liveGuesses && <span className="grid-dot" style={{ background: COLOR_HEX[liveGuesses[i]] }} />}
+              </span>
             ))}
           </div>
         </div>
@@ -127,6 +152,17 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
         />
       ) : (
         <>
+          {camera.state === 'live' && (
+            <label className="auto-capture">
+              <input type="checkbox" checked={autoCapture} onChange={(event) => setAutoCapture(event.target.checked)} />
+              Capture automatically when the face is steady
+            </label>
+          )}
+          {justCaptured && (
+            <p className="captured" role="status">
+              Got the {FACE_COLOR[justCaptured]} face{allCaptured ? '. All six done!' : '. Now the next one.'}
+            </p>
+          )}
           {camera.error && <p className="warning">{camera.error}</p>}
           {uploadError && <p className="warning">{uploadError}</p>}
           <div className="actions">

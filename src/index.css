@@ -675,3 +675,17 @@ button:disabled {
 .time-list .link-button {
   float: right;
 }
+
+.auto-capture {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.captured {
+  margin: 8px 0 0;
+  color: #2e9d4f;
+  font-weight: 600;
+}
