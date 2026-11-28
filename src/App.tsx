@@ -3,13 +3,14 @@ import { ColorPalette } from './components/ColorPalette'
 import { CubeNet } from './components/CubeNet'
 import { SolutionStepper } from './components/SolutionStepper'
 import type { Color } from './cube/colors'
-import { solveFast, warmUpSolver } from './cube/solver'
+import { SOLVE_MODE_LABEL, solve as solveCube, type Segment, type SolveMode } from './cube/solution'
+import { warmUpSolver } from './cube/solver'
 import { randomColors, solvedColors } from './cube/state'
 import { validateColors } from './cube/validate'
 import type { Detection } from './scan/colorDetection'
 import { Scanner } from './scan/Scanner'
 
-type Solution = { startFacelets: string; moves: string }
+type Solution = { startFacelets: string; mode: SolveMode; segments: Segment[] }
 
 type SolverStatus = 'warming' | 'ready' | 'solving'
 
@@ -20,6 +21,7 @@ export const App = () => {
   const [status, setStatus] = useState<SolverStatus>('warming')
   const [solution, setSolution] = useState<Solution>()
   const [scanning, setScanning] = useState(false)
+  const [mode, setMode] = useState<SolveMode>('fast')
   const [uncertain, setUncertain] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
@@ -58,25 +60,36 @@ export const App = () => {
     setErrors(result.ok ? [] : result.errors)
   }
 
-  const solve = async () => {
-    const result = validateColors(colors)
-    if (!result.ok) {
-      setErrors(result.errors)
-      return
-    }
+  const runSolve = async (facelets: string, chosenMode: SolveMode) => {
     setStatus('solving')
     try {
-      const moves = await solveFast(result.facelets)
-      if (moves.trim() === '') {
+      const segments = await solveCube(facelets, chosenMode)
+      if (segments.length === 0) {
         setErrors(['This cube is already solved.'])
+        setSolution(undefined)
         return
       }
-      setSolution({ startFacelets: result.facelets, moves })
+      setSolution({ startFacelets: facelets, mode: chosenMode, segments })
     } catch (error) {
       setErrors([`Could not solve this cube: ${String(error)}`])
     } finally {
       setStatus('ready')
     }
+  }
+
+  const solve = () => {
+    const result = validateColors(colors)
+    if (!result.ok) {
+      setErrors(result.errors)
+      return
+    }
+    void runSolve(result.facelets, mode)
+  }
+
+  const changeSolutionMode = (nextMode: SolveMode) => {
+    if (!solution) return
+    setMode(nextMode)
+    void runSolve(solution.startFacelets, nextMode)
   }
 
   return (
@@ -90,8 +103,11 @@ export const App = () => {
         <Scanner onComplete={finishScan} onCancel={() => setScanning(false)} />
       ) : solution ? (
         <SolutionStepper
+          key={`${solution.startFacelets}-${solution.mode}`}
           startFacelets={solution.startFacelets}
-          solution={solution.moves}
+          segments={solution.segments}
+          mode={solution.mode}
+          onModeChange={changeSolutionMode}
           onDone={() => setSolution(undefined)}
         />
       ) : (
@@ -116,12 +132,18 @@ export const App = () => {
           )}
 
           <div className="mode-switch" role="radiogroup" aria-label="Solve mode">
-            <button type="button" role="radio" aria-checked="true" className="mode mode--active">
-              Fast (~20 moves)
-            </button>
-            <button type="button" role="radio" aria-checked="false" className="mode" disabled title="Coming in Phase 4">
-              Beginner (soon)
-            </button>
+            {(['fast', 'beginner'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={mode === option}
+                className={mode === option ? 'mode mode--active' : 'mode'}
+                onClick={() => setMode(option)}
+              >
+                {SOLVE_MODE_LABEL[option]}
+              </button>
+            ))}
           </div>
 
           <div className="actions">

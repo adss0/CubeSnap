@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { describeMove, parseAlgorithm } from '../cube/moves'
+import { describeMove, parseMove } from '../cube/moves'
+import { SOLVE_MODE_LABEL, type Segment, type SolveMode } from '../cube/solution'
 import { colorsFromFacelets, statesAlong } from '../cube/state'
 import { CubeNet } from './CubeNet'
 import { useSolutionPlayer } from './useSolutionPlayer'
@@ -15,12 +16,19 @@ const prefersReducedMotion = () =>
 
 type SolutionStepperProps = {
   startFacelets: string
-  solution: string
+  segments: readonly Segment[]
+  mode: SolveMode
+  onModeChange: (mode: SolveMode) => void
   onDone: () => void
 }
 
-export const SolutionStepper = ({ startFacelets, solution, onDone }: SolutionStepperProps) => {
-  const moves = useMemo(() => parseAlgorithm(solution), [solution])
+export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, onDone }: SolutionStepperProps) => {
+  const moves = useMemo(() => segments.flatMap((segment) => segment.moves.map(parseMove)), [segments])
+  /** For each move, the index of the segment it belongs to. */
+  const segmentOfStep = useMemo(
+    () => segments.flatMap((segment, index) => segment.moves.map(() => index)),
+    [segments],
+  )
   const states = useMemo(
     () => statesAlong(startFacelets, moves.map((move) => move.notation)),
     [startFacelets, moves],
@@ -31,6 +39,32 @@ export const SolutionStepper = ({ startFacelets, solution, onDone }: SolutionSte
   const player = useSolutionPlayer(moves, animate)
   const { step, isFinished, playing, animation, displayStep } = player
   const currentMove = animation?.move ?? moves[step]
+  const segment = isFinished ? undefined : segments[segmentOfStep[step]]
+  const showSegments = segments.length > 1
+  /** First move index of each segment. */
+  const segmentStarts = useMemo(() => {
+    const starts: number[] = []
+    let total = 0
+    for (const s of segments) {
+      starts.push(total)
+      total += s.moves.length
+    }
+    return starts
+  }, [segments])
+  const visibleSegment = isFinished ? segments.length - 1 : segmentOfStep[step]
+  const visibleMoves = showSegments
+    ? moves
+        .map((move, i) => ({ move, i }))
+        .filter(({ i }) => segmentOfStep[i] === visibleSegment)
+    : moves.map((move, i) => ({ move, i }))
+  /** Stages in order, each with the segment it starts at. */
+  const stages = useMemo(
+    () =>
+      segments.flatMap((s, index) =>
+        index === 0 || segments[index - 1].title !== s.title ? [{ title: s.title, firstSegment: index }] : [],
+      ),
+    [segments],
+  )
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -47,8 +81,46 @@ export const SolutionStepper = ({ startFacelets, solution, onDone }: SolutionSte
 
   return (
     <section className="stepper">
-      <ol className="move-list" aria-label="All moves">
-        {moves.map((move, i) => (
+      <div className="segmented mode-toggle" role="radiogroup" aria-label="Solve mode">
+        {(['fast', 'beginner'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={mode === option}
+            className={mode === option ? 'segment segment--active' : 'segment'}
+            onClick={() => mode !== option && onModeChange(option)}
+          >
+            {SOLVE_MODE_LABEL[option]}
+          </button>
+        ))}
+      </div>
+
+      {showSegments && (
+        <ol className="stage-list" aria-label="Stages">
+          {stages.map((stage, index) => {
+            const current = segments[visibleSegment].title === stage.title
+            const done = !current && segmentStarts[stage.firstSegment] < step
+            return (
+              <li key={stage.title}>
+                <button
+                  type="button"
+                  className={['stage-pill', current ? 'stage-pill--current' : '', done ? 'stage-pill--done' : ''].join(' ')}
+                  title={stage.title}
+                  aria-label={stage.title}
+                  aria-current={current ? 'step' : undefined}
+                  onClick={() => player.jumpTo(segmentStarts[stage.firstSegment])}
+                >
+                  {index + 1}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+
+      <ol className="move-list" aria-label={showSegments ? 'Moves in this part' : 'All moves'}>
+        {visibleMoves.map(({ move, i }) => (
           <li key={i}>
             <button
               type="button"
@@ -73,8 +145,21 @@ export const SolutionStepper = ({ startFacelets, solution, onDone }: SolutionSte
           </>
         ) : (
           <>
+            {showSegments && segment && (
+              <div className="segment-info">
+                <p className="segment-title">{segment.title}</p>
+                <p className="segment-detail">{segment.detail}</p>
+                {segment.goal && <p className="segment-goal">{segment.goal}</p>}
+                {segment.explanation && (
+                  <details>
+                    <summary>How this stage works</summary>
+                    <p>{segment.explanation}</p>
+                  </details>
+                )}
+              </div>
+            )}
             <p className="step-count">
-              Step {step + 1} of {moves.length}
+              Move {step + 1} of {moves.length}
             </p>
             <h2 className="step-notation">{moves[step].notation}</h2>
             <p>{describeMove(moves[step])}</p>

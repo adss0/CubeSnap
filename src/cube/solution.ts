@@ -1,0 +1,43 @@
+import { STAGES, STAGE_ORDER } from './beginner'
+import { solveBeginnerInWorker, solveFast } from './solver'
+
+export type SolveMode = 'fast' | 'beginner'
+
+/** A run of moves with one purpose, shown together in the stepper. */
+export type Segment = {
+  /** e.g. "Stage 2 of 7: White corners". */
+  title: string
+  /** What these moves achieve, e.g. "Insert the white–red–green corner". */
+  detail: string
+  /** The stage goal, for beginner stages. */
+  goal?: string
+  /** Why the method works, for beginner stages. */
+  explanation?: string
+  moves: string[]
+}
+
+export const SOLVE_MODE_LABEL: Record<SolveMode, string> = {
+  fast: 'Fast (~20 moves)',
+  beginner: 'Beginner (layer by layer)',
+}
+
+/** Solves a validated facelet string in the chosen mode. An empty list means it is already solved. */
+export const solve = async (facelets: string, mode: SolveMode): Promise<Segment[]> => {
+  if (mode === 'fast') {
+    const moves = (await solveFast(facelets)).trim().split(/\s+/).filter(Boolean)
+    if (moves.length === 0) return []
+    return [{ title: 'Fast solve', detail: `The shortest route the solver found: ${moves.length} moves.`, moves }]
+  }
+  const segments = await solveBeginnerInWorker(facelets)
+  return segments.map((segment) => {
+    const info = STAGES[segment.stage]
+    const number = STAGE_ORDER.indexOf(segment.stage) + 1
+    return {
+      title: `Stage ${number} of ${STAGE_ORDER.length}: ${info.title}`,
+      detail: `${segment.detail}.`,
+      goal: info.goal,
+      explanation: info.explanation,
+      moves: segment.moves,
+    }
+  })
+}

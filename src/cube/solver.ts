@@ -1,6 +1,9 @@
+import type { SolutionSegment } from './beginner'
+
 export type SolverRequest =
   | { id: number; type: 'warmup' }
   | { id: number; type: 'solve'; facelets: string }
+  | { id: number; type: 'beginner'; facelets: string }
 
 export type SolverResponse =
   | { id: number; ok: true; solution: string }
@@ -44,3 +47,7 @@ export const warmUpSolver = (): Promise<string> => send({ id: nextId++, type: 'w
 /** Kociemba two-phase solve. Takes a validated facelet string and returns moves like "R U' F2". */
 export const solveFast = (facelets: string): Promise<string> =>
   send({ id: nextId++, type: 'solve', facelets })
+
+/** Layer-by-layer solve, run in the worker too so a slow phone stays responsive. */
+export const solveBeginnerInWorker = async (facelets: string): Promise<SolutionSegment[]> =>
+  JSON.parse(await send({ id: nextId++, type: 'beginner', facelets })) as SolutionSegment[]

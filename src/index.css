@@ -474,3 +474,72 @@ button:disabled {
   margin: 12px 0 0;
   font-size: 0.9rem;
 }
+
+/* Solve modes and stages */
+.mode-toggle {
+  display: flex;
+  margin-bottom: 12px;
+}
+
+.mode-toggle .segment {
+  flex: 1;
+}
+
+.stage-list {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.stage-list li {
+  flex: 1;
+}
+
+.stage-pill {
+  width: 100%;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.stage-pill--done {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--text);
+}
+
+.stage-pill--current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.segment-info {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.segment-title {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.segment-goal {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.segment-info details {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.segment-info summary {
+  cursor: pointer;
+  color: var(--accent);
+}

@@ -81,11 +81,11 @@
 
 **Done when:** six photos of a real cube in normal room light give a valid state, with at most a couple of manual fixes.
 
-### Phase 4: Beginner mode
-- [ ] Layer-by-layer solver: white cross → white corners → middle layer → yellow cross → yellow edges → yellow corners position → yellow corners orient
-- [ ] Each stage gets a title, a goal and an explanation of why the algorithm works
-- [ ] Mode switch (Fast / Beginner) on the solution screen
-- [ ] Property test: beginner mode solves 1,000 random scrambles
+### Phase 4: Beginner mode ✅
+- [x] Layer-by-layer solver (`beginner.ts`): white cross → white corners → middle layer → yellow cross → yellow edges → yellow corners position → yellow corners orient. It keeps the app's hold (white on top), so the last layer is solved on the bottom face, using the classic algorithms mapped onto the yellow side
+- [x] Each stage gets a title, a goal and an explanation of why the algorithm works; each piece is its own part ("Insert the white–red–green corner")
+- [x] Mode switch (Fast / Beginner) in the editor and on the solution screen, with a stage progress bar
+- [x] Property test: beginner mode solves 1,000 random scrambles (about 146 moves on average, under 60 ms each)
 
 **Done when:** a beginner can follow the stages and finish the cube.
 
