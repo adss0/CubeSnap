@@ -561,3 +561,117 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Header navigation */
+.app-header {
+  position: relative;
+}
+
+.app-nav {
+  margin-bottom: 16px;
+}
+
+/* Practice */
+.scramble {
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 1.15rem;
+  word-spacing: 0.3em;
+}
+
+.timer {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  width: 100%;
+  margin: 16px 0;
+  padding: 32px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timer-value {
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: clamp(3rem, 16vw, 5.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.timer-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.timer--holding .timer-value {
+  color: var(--danger-text);
+}
+
+.timer--ready .timer-value {
+  color: #2e9d4f;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.stats div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-list {
+  padding-left: 32px;
+  margin: 0 0 8px;
+}
+
+.time-list li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.time-list li > * {
+  vertical-align: middle;
+}
+
+.time-value {
+  display: inline-block;
+  min-width: 70px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-scramble {
+  display: inline-block;
+  max-width: calc(100% - 110px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 0.8rem;
+}
+
+.time-list .link-button {
+  float: right;
+}

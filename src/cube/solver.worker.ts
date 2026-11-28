@@ -24,6 +24,10 @@ self.addEventListener('message', (event: MessageEvent<SolverRequest>) => {
       respond({ id: request.id, ok: true, solution: '' })
       return
     }
+    if (request.type === 'scramble') {
+      respond({ id: request.id, ok: true, solution: Cube.scramble() })
+      return
+    }
     const solution = Cube.fromString(request.facelets).solve()
     respond({ id: request.id, ok: true, solution })
   } catch (error) {

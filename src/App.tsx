@@ -5,15 +5,20 @@ import { SolutionStepper } from './components/SolutionStepper'
 import type { Color } from './cube/colors'
 import { SOLVE_MODE_LABEL, solve as solveCube, type Segment, type SolveMode } from './cube/solution'
 import { warmUpSolver } from './cube/solver'
-import { randomColors, solvedColors } from './cube/state'
+import { applyAlgorithm, colorsFromFacelets, randomColors, solvedColors } from './cube/state'
 import { validateColors } from './cube/validate'
 import type { Detection } from './scan/colorDetection'
+import { Practice } from './practice/Practice'
 import { Scanner } from './scan/Scanner'
 import { loadSession, saveSession } from './storage'
 
 type Solution = { startFacelets: string; mode: SolveMode; segments: Segment[]; initialStep?: number }
 
 type SolverStatus = 'warming' | 'ready' | 'solving'
+
+type View = 'solve' | 'practice'
+
+const SOLVED_FACELETS = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB'
 
 const saved = loadSession()
 
@@ -28,6 +33,7 @@ export const App = () => {
   const step = useRef(saved?.solution?.step ?? 0)
   const [scanning, setScanning] = useState(false)
   const [mode, setMode] = useState<SolveMode>(saved?.mode ?? 'fast')
+  const [view, setView] = useState<View>('solve')
   const [uncertain, setUncertain] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
@@ -112,6 +118,16 @@ export const App = () => {
     void runSolve(result.facelets, mode)
   }
 
+  const showScrambleSolution = (scramble: string) => {
+    const facelets = applyAlgorithm(SOLVED_FACELETS, scramble)
+    setColors(colorsFromFacelets(facelets))
+    setUncertain(new Set())
+    setErrors([])
+    setScanning(false)
+    setView('solve')
+    void runSolve(facelets, mode)
+  }
+
   const changeSolutionMode = (nextMode: SolveMode) => {
     if (!solution) return
     setMode(nextMode)
@@ -123,9 +139,24 @@ export const App = () => {
       <header className="app-header">
         <h1>CubeSnap</h1>
         <p className="tagline">Hold your cube with <strong>white on top</strong> and <strong>green facing you</strong>.</p>
+        <nav className="segmented app-nav" aria-label="Sections">
+          {(['solve', 'practice'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={view === option ? 'segment segment--active' : 'segment'}
+              aria-current={view === option ? 'page' : undefined}
+              onClick={() => setView(option)}
+            >
+              {option === 'solve' ? 'Solve' : 'Practice timer'}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      {scanning ? (
+      {view === 'practice' ? (
+        <Practice onShowSolution={showScrambleSolution} />
+      ) : scanning ? (
         <Scanner onComplete={finishScan} onCancel={() => setScanning(false)} />
       ) : solution ? (
         <SolutionStepper

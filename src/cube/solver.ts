@@ -4,6 +4,7 @@ export type SolverRequest =
   | { id: number; type: 'warmup' }
   | { id: number; type: 'solve'; facelets: string }
   | { id: number; type: 'beginner'; facelets: string }
+  | { id: number; type: 'scramble' }
 
 export type SolverResponse =
   | { id: number; ok: true; solution: string }
@@ -51,3 +52,6 @@ export const solveFast = (facelets: string): Promise<string> =>
 /** Layer-by-layer solve, run in the worker too so a slow phone stays responsive. */
 export const solveBeginnerInWorker = async (facelets: string): Promise<SolutionSegment[]> =>
   JSON.parse(await send({ id: nextId++, type: 'beginner', facelets })) as SolutionSegment[]
+
+/** A random-state scramble (the inverse of a solve of a random cube), as competitions use. */
+export const randomScramble = (): Promise<string> => send({ id: nextId++, type: 'scramble' })
