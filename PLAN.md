@@ -70,13 +70,14 @@
 
 **Done when:** each step shows an animated 3D turn that matches the real cube.
 
-### Phase 3: Camera capture and colour detection
-- [ ] Camera page with a 3x3 guide overlay, plus "show the GREEN-centre face, WHITE on top" prompts per face
-- [ ] Sample the stickers (median of a patch per cell), convert RGB → CIELAB
-- [ ] Classify with centre colours as anchors, then balance assignments (9 per colour)
-- [ ] Upload from the gallery as a fallback (pictures already taken)
-- [ ] Review screen: detected net with tap-to-fix stickers, then validate
-- [ ] Test fixtures: a folder of real cube photos with expected results
+### Phase 3: Camera capture and colour detection ✅
+- [x] Camera page with a 3x3 guide overlay, plus "show the GREEN-centre face, WHITE on top" prompts per face
+- [x] Sample the stickers (median of a patch per cell), convert RGB → CIELAB
+- [x] Classify with centre colours as anchors, then balance assignments (9 per colour) with an optimal (Hungarian) assignment, refining the colour means a few rounds
+- [x] Upload from the gallery as a fallback (pictures already taken), with a draggable, resizable grid to line up the stickers
+- [x] Review screen: detected net with tap-to-fix stickers (close calls are outlined), then validate
+- [x] Test fixtures: synthetic photos rendered with uneven lighting, tint and noise (`colorDetection.test.ts`)
+- [ ] Real photo fixtures: add a few real cube photos with expected results once they are taken
 
 **Done when:** six photos of a real cube in normal room light give a valid state, with at most a couple of manual fixes.
 

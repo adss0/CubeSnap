@@ -23,9 +23,11 @@ type CubeNetProps = {
   colors: CubeColors
   onStickerClick?: (index: number) => void
   highlightFace?: Face
+  /** Stickers to outline because the scan was unsure about them. */
+  uncertain?: ReadonlySet<number>
 }
 
-export const CubeNet = ({ colors, onStickerClick, highlightFace }: CubeNetProps) => (
+export const CubeNet = ({ colors, onStickerClick, highlightFace, uncertain }: CubeNetProps) => (
   <div className="cube-net" role="group" aria-label="Unfolded cube">
     {FACES.map((face, faceIndex) => {
       const [column, row] = NET_POSITION[face]
@@ -46,11 +48,11 @@ export const CubeNet = ({ colors, onStickerClick, highlightFace }: CubeNetProps)
               <button
                 key={index}
                 type="button"
-                className="sticker"
+                className={uncertain?.has(index) ? 'sticker sticker--uncertain' : 'sticker'}
                 style={{ background: COLOR_HEX[color] }}
                 disabled={!editable}
                 onClick={editable ? () => onStickerClick(index) : undefined}
-                aria-label={`${FACE_NAME[face]} sticker ${i + 1}: ${color}`}
+                aria-label={`${FACE_NAME[face]} sticker ${i + 1}: ${color}${uncertain?.has(index) ? ' (please check)' : ''}`}
               >
                 <span className="sticker-letter">{COLOR_LETTER[color]}</span>
               </button>

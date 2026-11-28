@@ -6,6 +6,8 @@ import type { Color } from './cube/colors'
 import { solveFast, warmUpSolver } from './cube/solver'
 import { randomColors, solvedColors } from './cube/state'
 import { validateColors } from './cube/validate'
+import type { Detection } from './scan/colorDetection'
+import { Scanner } from './scan/Scanner'
 
 type Solution = { startFacelets: string; moves: string }
 
@@ -17,6 +19,8 @@ export const App = () => {
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<SolverStatus>('warming')
   const [solution, setSolution] = useState<Solution>()
+  const [scanning, setScanning] = useState(false)
+  const [uncertain, setUncertain] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
     warmUpSolver()
@@ -26,17 +30,32 @@ export const App = () => {
 
   const paintSticker = (index: number) => {
     setErrors([])
+    setUncertain((current) => {
+      const next = new Set(current)
+      next.delete(index)
+      return next
+    })
     setColors((current) => current.map((color, i) => (i === index ? brush : color)))
   }
 
   const resetCube = () => {
     setErrors([])
+    setUncertain(new Set())
     setColors(solvedColors())
   }
 
   const scrambleCube = () => {
     setErrors([])
+    setUncertain(new Set())
     setColors([...randomColors()])
+  }
+
+  const finishScan = (detection: Detection) => {
+    setScanning(false)
+    setColors(detection.colors)
+    setUncertain(new Set(detection.uncertain))
+    const result = validateColors(detection.colors)
+    setErrors(result.ok ? [] : result.errors)
   }
 
   const solve = async () => {
@@ -67,7 +86,9 @@ export const App = () => {
         <p className="tagline">Hold your cube with <strong>white on top</strong> and <strong>green facing you</strong>.</p>
       </header>
 
-      {solution ? (
+      {scanning ? (
+        <Scanner onComplete={finishScan} onCancel={() => setScanning(false)} />
+      ) : solution ? (
         <SolutionStepper
           startFacelets={solution.startFacelets}
           solution={solution.moves}
@@ -75,11 +96,16 @@ export const App = () => {
         />
       ) : (
         <section className="editor">
+          <button type="button" className="scan-button" onClick={() => setScanning(true)}>
+            📷 Scan your cube with the camera
+          </button>
           <p className="hint">
-            Pick a colour, then tap stickers to paint your cube. Centres are fixed. (Camera scanning is coming in Phase 3.)
+            {uncertain.size > 0
+              ? `Check the ${uncertain.size} outlined sticker${uncertain.size === 1 ? '' : 's'} against your cube. Pick a colour and tap a sticker to fix it.`
+              : 'Or pick a colour, then tap stickers to paint your cube. Centres are fixed.'}
           </p>
           <ColorPalette colors={colors} selected={brush} onSelect={setBrush} />
-          <CubeNet colors={colors} onStickerClick={paintSticker} />
+          <CubeNet colors={colors} onStickerClick={paintSticker} uncertain={uncertain} />
 
           {errors.length > 0 && (
             <ul className="errors" role="alert">

@@ -1,0 +1,154 @@
+import { useRef, useState, type ChangeEvent } from 'react'
+import { FACES, FACE_COLOR, FACE_NAME, type Face } from '../cube/colors'
+import { classifyStickers, defaultSquare, type Detection, type Rgb } from './colorDetection'
+import { FrameAdjuster } from './FrameAdjuster'
+import { frameFromFile, frameFromVideo, type Frame } from './frames'
+import { SCAN_STEPS } from './scanOrder'
+import { useCamera } from './useCamera'
+
+type Capture = { samples: Rgb[]; thumbnail: string }
+
+type ScannerProps = {
+  onComplete: (detection: Detection) => void
+  onCancel: () => void
+}
+
+export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
+  const [stepIndex, setStepIndex] = useState(0)
+  const [captures, setCaptures] = useState<Partial<Record<Face, Capture>>>({})
+  const [frame, setFrame] = useState<Frame>()
+  const [uploadError, setUploadError] = useState<string>()
+  const [videoSize, setVideoSize] = useState({ width: 1, height: 1 })
+  const fileInput = useRef<HTMLInputElement>(null)
+  const camera = useCamera(true)
+  const step = SCAN_STEPS[stepIndex]
+  const allCaptured = FACES.every((face) => captures[face])
+  const overlay = defaultSquare(videoSize.width, videoSize.height)
+
+  const capture = () => {
+    const video = camera.videoRef.current
+    if (!video || video.videoWidth === 0) return
+    setFrame(frameFromVideo(video))
+  }
+
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploadError(undefined)
+    try {
+      setFrame(await frameFromFile(file))
+    } catch {
+      setUploadError('That file could not be opened as a picture.')
+    }
+  }
+
+  const confirm = (samples: Rgb[]) => {
+    if (!frame) return
+    const next = { ...captures, [step.face]: { samples, thumbnail: frame.url } }
+    setCaptures(next)
+    setFrame(undefined)
+    const remaining = SCAN_STEPS.findIndex((s, i) => i > stepIndex && !next[s.face])
+    const firstMissing = SCAN_STEPS.findIndex((s) => !next[s.face])
+    setStepIndex(remaining !== -1 ? remaining : firstMissing !== -1 ? firstMissing : stepIndex)
+  }
+
+  const finish = () => {
+    const samples = FACES.flatMap((face) => captures[face]?.samples ?? [])
+    onComplete(classifyStickers(samples))
+  }
+
+  return (
+    <section className="scanner">
+      <ol className="scan-steps" aria-label="Faces to photograph">
+        {SCAN_STEPS.map((s, i) => {
+          const done = captures[s.face]
+          return (
+            <li key={s.face}>
+              <button
+                type="button"
+                className={['scan-chip', i === stepIndex ? 'scan-chip--current' : '', done ? 'scan-chip--done' : ''].join(' ')}
+                onClick={() => {
+                  setFrame(undefined)
+                  setStepIndex(i)
+                }}
+                aria-label={`${FACE_COLOR[s.face]} face${done ? ', photographed' : ''}`}
+              >
+                {done ? <img src={done.thumbnail} alt="" /> : <span className={`chip-swatch chip-swatch--${FACE_COLOR[s.face]}`} />}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+
+      <div className="step-card">
+        <p className="step-count">
+          Photo {stepIndex + 1} of 6: the {FACE_NAME[step.face]} ({FACE_COLOR[step.face]}) face
+        </p>
+        <p>{step.instruction}</p>
+      </div>
+
+      {camera.state !== 'unavailable' && (
+        <div className="frame frame--live" hidden={frame !== undefined}>
+          <video
+            ref={camera.videoRef}
+            playsInline
+            muted
+            aria-label="Camera preview"
+            onLoadedMetadata={(event) =>
+              setVideoSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })
+            }
+          />
+          <div
+            className="grid-overlay"
+            style={{
+              left: `${(overlay.x / videoSize.width) * 100}%`,
+              top: `${(overlay.y / videoSize.height) * 100}%`,
+              width: `${(overlay.size / videoSize.width) * 100}%`,
+              height: `${(overlay.size / videoSize.height) * 100}%`,
+            }}
+            aria-hidden="true"
+          >
+            {Array.from({ length: 9 }, (_, i) => (
+              <span key={i} className="grid-cell" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {frame ? (
+        <FrameAdjuster
+          key={frame.url}
+          frame={frame}
+          face={step.face}
+          initialSquare={defaultSquare(frame.width, frame.height)}
+          onConfirm={confirm}
+          onRetake={() => setFrame(undefined)}
+        />
+      ) : (
+        <>
+          {camera.error && <p className="warning">{camera.error}</p>}
+          {uploadError && <p className="warning">{uploadError}</p>}
+          <div className="actions">
+            <button type="button" onClick={onCancel}>Back</button>
+            <button type="button" onClick={() => fileInput.current?.click()}>Upload photo</button>
+            {camera.state === 'live' && (
+              <button type="button" className="primary" onClick={capture}>
+                Take photo
+              </button>
+            )}
+            {allCaptured && (
+              <button type="button" className="primary" onClick={finish}>
+                Read colours →
+              </button>
+            )}
+          </div>
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={upload} />
+          <p className="hint">
+            Fill the grid with the face, in even light without strong glare. You can tap a face above to retake it.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
