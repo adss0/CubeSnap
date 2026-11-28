@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ColorPalette } from './components/ColorPalette'
+import { ColorSchemeEditor } from './components/ColorSchemeEditor'
 import { CubeNet } from './components/CubeNet'
 import { SolutionStepper } from './components/SolutionStepper'
 import type { Color } from './cube/colors'
 import { SOLVE_MODE_LABEL, solve as solveCube, type Segment, type SolveMode } from './cube/solution'
+import { faceColorName, useScheme } from './cube/scheme'
 import { warmUpSolver } from './cube/solver'
 import { applyAlgorithm, colorsFromFacelets, randomColors, solvedColors } from './cube/state'
 import { validateColors } from './cube/validate'
@@ -34,6 +36,7 @@ export const App = () => {
   const [scanning, setScanning] = useState(false)
   const [mode, setMode] = useState<SolveMode>(saved?.mode ?? 'fast')
   const [view, setView] = useState<View>('solve')
+  useScheme()
   const [uncertain, setUncertain] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
@@ -138,7 +141,8 @@ export const App = () => {
     <main className="app">
       <header className="app-header">
         <h1>CubeSnap</h1>
-        <p className="tagline">Hold your cube with <strong>white on top</strong> and <strong>green facing you</strong>.</p>
+        <p className="tagline">Hold your cube with <strong>{faceColorName('U')} on top</strong> and{' '}
+          <strong>{faceColorName('F')} facing you</strong>.</p>
         <nav className="segmented app-nav" aria-label="Sections">
           {(['solve', 'practice'] as const).map((option) => (
             <button
@@ -214,6 +218,7 @@ export const App = () => {
               {status === 'ready' && 'Solve'}
             </button>
           </div>
+          <ColorSchemeEditor />
         </section>
       )}
     </main>

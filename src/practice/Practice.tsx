@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { faceColorName } from '../cube/scheme'
 import { randomScramble } from '../cube/solver'
 import { averageOf, bestTime, formatTime, loadTimes, saveTimes, type SolveTime } from './stats'
 
@@ -107,7 +108,9 @@ export const Practice = ({ onShowSolution }: PracticeProps) => {
   return (
     <section className="practice">
       <div className="step-card">
-        <p className="step-count">Scramble (white on top, green facing you)</p>
+        <p className="step-count">
+          Scramble ({faceColorName('U')} on top, {faceColorName('F')} facing you)
+        </p>
         <p className="scramble">{scramble ?? 'Making a scramble…'}</p>
         <div className="actions">
           <button type="button" onClick={nextScramble} disabled={phase === 'running'}>

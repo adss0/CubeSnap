@@ -6,6 +6,7 @@ import {
   isCenterIndex,
   type Color,
 } from '../cube/colors'
+import { STANDARD_SCHEME, getScheme } from '../cube/scheme'
 import { solveAssignment } from './assignment'
 
 export type Rgb = readonly [number, number, number]
@@ -99,14 +100,27 @@ const REFERENCE_RGB: Record<Color, Rgb> = {
   orange: [240, 110, 30],
   blue: [20, 80, 190],
 }
-const REFERENCE_LAB = COLORS.map((color) => [color, rgbToLab(REFERENCE_RGB[color])] as const)
+const hexToRgb = (hex: string): Rgb => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+]
+
+/** Reference colours: typical photo colours, or the colour picked in a custom scheme. */
+const referenceLabs = () => {
+  const scheme = getScheme()
+  return COLORS.map((color) => {
+    const custom = scheme[color].hex.toLowerCase() !== STANDARD_SCHEME[color].hex.toLowerCase()
+    return [color, rgbToLab(custom ? hexToRgb(scheme[color].hex) : REFERENCE_RGB[color])] as const
+  })
+}
 
 /** Rough guess for one sticker on its own. The full scan uses `classifyStickers` instead. */
 export const guessColor = (rgb: Rgb): Color => {
   const lab = rgbToLab(rgb)
   let best: Color = 'white'
   let bestDistance = Infinity
-  for (const [color, reference] of REFERENCE_LAB) {
+  for (const [color, reference] of referenceLabs()) {
     const distance = labDistance(lab, reference)
     if (distance < bestDistance) {
       best = color

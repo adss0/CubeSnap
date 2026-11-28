@@ -8,6 +8,7 @@ import {
   type CubeColors,
   type Face,
 } from './colors'
+import { colorName } from './scheme'
 import { CORNER_FACELETS, CORNER_FACES, EDGE_FACELETS, EDGE_FACES } from './facelets'
 
 export type ValidationResult =
@@ -20,7 +21,7 @@ const checkColorCounts = (colors: CubeColors): string[] =>
   COLORS.flatMap((color) => {
     const count = colors.filter((c) => c === color).length
     if (count === STICKERS_PER_FACE) return []
-    return [`There are ${count} ${color} stickers. There should be exactly 9.`]
+    return [`There are ${count} ${colorName(color)} stickers. There should be exactly 9.`]
   })
 
 const checkCenters = (colors: CubeColors): string[] => {
@@ -63,9 +64,9 @@ export const validateColors = (colors: CubeColors): ValidationResult => {
   )
   const facelets = colors.map((color) => faceOfColor.get(color) as Face)
   const describeColors = (indices: readonly number[]): string =>
-    indices.map((i) => colors[i]).join('–')
+    indices.map((i) => colorName(colors[i])).join('–')
   const describeFaces = (faces: readonly Face[]): string =>
-    faces.map((face) => colorOfFace.get(face)).join('–')
+    faces.map((face) => { const color = colorOfFace.get(face); return color ? colorName(color) : '?' }).join('–')
 
   const errors: string[] = []
 

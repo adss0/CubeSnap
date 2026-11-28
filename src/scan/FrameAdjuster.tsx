@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
-import { COLOR_HEX, COLOR_LETTER, FACE_COLOR, type Face } from '../cube/colors'
+import { FACE_COLOR, type Face } from '../cube/colors'
+import { colorHex, colorLetter, colorName } from '../cube/scheme'
 import { guessColor, sampleFace, type GridSquare, type Rgb } from './colorDetection'
 import type { Frame } from './frames'
 
@@ -54,7 +55,7 @@ export const FrameAdjuster = ({ frame, face, initialSquare, onConfirm, onRetake 
   return (
     <div className="adjuster">
       <div className="frame">
-        <img src={frame.url} alt={`Photo of the ${expected} face`} draggable={false} />
+        <img src={frame.url} alt={`Photo of the ${colorName(expected)} face`} draggable={false} />
         <div
           className="grid-overlay grid-overlay--movable"
           style={{
@@ -71,7 +72,7 @@ export const FrameAdjuster = ({ frame, face, initialSquare, onConfirm, onRetake 
         >
           {guesses.map((color, i) => (
             <span key={i} className="grid-cell">
-              <span className="grid-dot" style={{ background: COLOR_HEX[color] }} />
+              <span className="grid-dot" style={{ background: colorHex(color) }} />
             </span>
           ))}
         </div>
@@ -91,14 +92,14 @@ export const FrameAdjuster = ({ frame, face, initialSquare, onConfirm, onRetake 
 
       <div className="face-preview" aria-label="What each sticker reads as">
         {guesses.map((color, i) => (
-          <span key={i} className="mini-sticker" style={{ background: COLOR_HEX[color] }}>
-            {COLOR_LETTER[color]}
+          <span key={i} className="mini-sticker" style={{ background: colorHex(color) }}>
+            {colorLetter(color)}
           </span>
         ))}
       </div>
       {guesses[4] !== expected && (
         <p className="warning">
-          The centre reads as {guesses[4]}, but this should be the {expected} face. Check that the right face is
+          The centre reads as {colorName(guesses[4])}, but this should be the {colorName(expected)} face. Check that the right face is
           showing and the grid sits over the stickers. (The final reading adjusts for lighting, so a near miss is fine.)
         </p>
       )}

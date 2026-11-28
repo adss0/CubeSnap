@@ -99,11 +99,12 @@
 
 **Done when:** it is installable on a phone from the Pages URL and works offline.
 
-### Phase 6: Stretch
-- 2x2 support
-- Detect the cube without the guide overlay (OpenCV.js contour detection)
-- Scan two faces per photo (corner view)
-- Solve history and timing
+### Phase 6: Stretch ✅
+- [x] Live camera scanning: the guide grid shows the colour read for each sticker a few times a second, and a face is captured automatically once the readings hold steady and its centre matches the face asked for (can be switched off)
+- [x] Custom colour schemes: name and colour each face to match a non-standard cube. All text (moves, stages, errors, scan prompts) and drawing follow the scheme, and the live preview uses the picked colours as references
+- [x] Practice timer with random-state scrambles: hold-and-release start, best / average of 5 / average of 12, times kept on the device, and "show me how to solve it" for any scramble
+
+**Later ideas (not planned yet):** 2x2 support, detecting the cube without the guide overlay (OpenCV.js), scanning two faces per photo.
 
 ## Project layout
 
@@ -117,11 +118,16 @@ src/
     state.ts       # apply moves to a colour state
     solver.ts      # main-thread API for the worker
     solver.worker.ts
-  components/      # React UI (CubeNet, ColorPalette, SolutionStepper)
+    beginner.ts    # layer-by-layer solver, stage by stage
+    scheme.ts      # colour names and sticker colours (custom schemes)
+    solution.ts    # Fast / Beginner solve → segments for the stepper
+  scan/            # camera, photo upload, CIELAB colour reading
+  practice/        # timer, scrambles and stats
+  components/      # React UI (CubeNet, ColorPalette, SolutionStepper, Cube3D)
   vendor/cubejs/   # vendored Kociemba solver (MIT), as ES modules
   App.tsx
 ```
 
-## Open questions
+## Notes
 
-- Colour scheme: the standard Western scheme (white opposite yellow, green opposite blue, red opposite orange) is assumed. Japanese-scheme cubes would need a setting.
+- Colour scheme: faces keep the standard Western layout (white opposite yellow, green opposite blue, red opposite orange); a custom scheme renames and recolours faces. A cube whose opposite pairs differ (for example a Japanese-scheme cube) can be handled the same way, since only the centre colours matter.

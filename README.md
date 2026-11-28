@@ -4,7 +4,11 @@ Photograph a scrambled 3x3 Rubik's cube and CubeSnap tells you, step by step, ho
 
 - **Fast mode:** an optimal-ish solve in about 20 moves (Kociemba two-phase).
 - **Beginner mode:** the layer-by-layer method, with each stage explained.
-- Runs entirely in your browser: free, private and works offline (PWA).
+- **Scan with the camera:** six guided photos (or uploads), read automatically, with a tap-to-fix review.
+- **Animated 3D cube** that turns the layer for each step, plus a 2D net view.
+- **Practice timer** with random-state scrambles and best / average-of-5 / average-of-12.
+- **Custom colours** for cubes that don't use the standard sticker colours.
+- Runs entirely in your browser: free, private and works offline (installable PWA).
 
 ## Getting started
 
@@ -38,6 +42,6 @@ All of it is free and open source, and there is no backend.
 | 3 | Camera capture and colour detection, with tap-to-fix review | ✅ Done |
 | 4 | Beginner (layer-by-layer) mode with explanations | ✅ Done |
 | 5 | PWA/offline, accessibility, CI and deploy to GitHub Pages | ✅ Done |
-| 6 | Stretch: 2x2, guide-free detection, solve history | 💭 |
+| 6 | Stretch: live auto-capture, custom colour schemes, practice timer | ✅ Done |
 
 The full plan, with tasks, done criteria and design notes, is in **[PLAN.md](PLAN.md)**.

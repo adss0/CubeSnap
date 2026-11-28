@@ -1,9 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { COLOR_HEX, FACES, FACE_COLOR, FACE_NAME, type Color, type Face } from '../cube/colors'
+import { FACES, FACE_COLOR, FACE_NAME, type Color, type Face } from '../cube/colors'
+import { colorHex, faceColorName } from '../cube/scheme'
 import { classifyStickers, defaultSquare, sampleFace, type Detection, type Rgb } from './colorDetection'
 import { FrameAdjuster } from './FrameAdjuster'
 import { frameFromFile, frameFromVideo, type Frame } from './frames'
-import { SCAN_STEPS } from './scanOrder'
+import { scanSteps } from './scanOrder'
 import { useCamera } from './useCamera'
 import { useLiveReadout } from './useLiveReadout'
 
@@ -24,7 +25,8 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
   const [justCaptured, setJustCaptured] = useState<Face>()
   const fileInput = useRef<HTMLInputElement>(null)
   const camera = useCamera(true)
-  const step = SCAN_STEPS[stepIndex]
+  const steps = scanSteps()
+  const step = steps[stepIndex]
   const allCaptured = FACES.every((face) => captures[face])
   const overlay = defaultSquare(videoSize.width, videoSize.height)
 
@@ -50,8 +52,8 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
     const next = { ...captures, [step.face]: { samples, thumbnail } }
     setCaptures(next)
     setFrame(undefined)
-    const remaining = SCAN_STEPS.findIndex((s, i) => i > stepIndex && !next[s.face])
-    const firstMissing = SCAN_STEPS.findIndex((s) => !next[s.face])
+    const remaining = steps.findIndex((s, i) => i > stepIndex && !next[s.face])
+    const firstMissing = steps.findIndex((s) => !next[s.face])
     setStepIndex(remaining !== -1 ? remaining : firstMissing !== -1 ? firstMissing : stepIndex)
   }
 
@@ -84,7 +86,7 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
   return (
     <section className="scanner">
       <ol className="scan-steps" aria-label="Faces to photograph">
-        {SCAN_STEPS.map((s, i) => {
+        {steps.map((s, i) => {
           const done = captures[s.face]
           return (
             <li key={s.face}>
@@ -95,9 +97,9 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
                   setFrame(undefined)
                   setStepIndex(i)
                 }}
-                aria-label={`${FACE_COLOR[s.face]} face${done ? ', photographed' : ''}`}
+                aria-label={`${faceColorName(s.face)} face${done ? ', photographed' : ''}`}
               >
-                {done ? <img src={done.thumbnail} alt="" /> : <span className={`chip-swatch chip-swatch--${FACE_COLOR[s.face]}`} />}
+                {done ? <img src={done.thumbnail} alt="" /> : <span className="chip-swatch" style={{ background: colorHex(FACE_COLOR[s.face]) }} />}
               </button>
             </li>
           )
@@ -106,7 +108,7 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
 
       <div className="step-card">
         <p className="step-count">
-          Photo {stepIndex + 1} of 6: the {FACE_NAME[step.face]} ({FACE_COLOR[step.face]}) face
+          Photo {stepIndex + 1} of 6: the {FACE_NAME[step.face]} ({faceColorName(step.face)}) face
         </p>
         <p>{step.instruction}</p>
       </div>
@@ -134,7 +136,7 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
           >
             {Array.from({ length: 9 }, (_, i) => (
               <span key={i} className="grid-cell">
-                {liveGuesses && <span className="grid-dot" style={{ background: COLOR_HEX[liveGuesses[i]] }} />}
+                {liveGuesses && <span className="grid-dot" style={{ background: colorHex(liveGuesses[i]) }} />}
               </span>
             ))}
           </div>
@@ -160,7 +162,7 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
           )}
           {justCaptured && (
             <p className="captured" role="status">
-              Got the {FACE_COLOR[justCaptured]} face{allCaptured ? '. All six done!' : '. Now the next one.'}
+              Got the {faceColorName(justCaptured)} face{allCaptured ? '. All six done!' : '. Now the next one.'}
             </p>
           )}
           {camera.error && <p className="warning">{camera.error}</p>}

@@ -1,4 +1,5 @@
-import { FACES, FACE_COLOR, FACE_NAME, type Face } from './colors'
+import { FACES, FACE_NAME, type Face } from './colors'
+import { faceColorName } from './scheme'
 
 export type Turn = 'clockwise' | 'anticlockwise' | 'half'
 
@@ -43,7 +44,7 @@ const VIEWING_HINT: Partial<Record<Face, string>> = {
 }
 
 export const describeMove = (move: Move): string => {
-  const faceText = `the ${FACE_NAME[move.face]} face (${FACE_COLOR[move.face]} centre)`
+  const faceText = `the ${FACE_NAME[move.face]} face (${faceColorName(move.face)} centre)`
   const base = `Turn ${faceText} ${TURN_TEXT[move.turn]}.`
   const hint = move.turn === 'half' ? undefined : VIEWING_HINT[move.face]
   return hint ? `${base} ${hint}` : base

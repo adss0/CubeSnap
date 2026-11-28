@@ -13,7 +13,8 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { COLOR_HEX, FACE_COLOR, type Face } from '../cube/colors'
+import { FACE_COLOR, type Face } from '../cube/colors'
+import { colorHex } from '../cube/scheme'
 import { FACE_NORMAL, STICKER_PLACEMENTS, isInLayer, moveAngle, type Vec3 } from '../cube/geometry'
 import type { Move } from '../cube/moves'
 
@@ -115,7 +116,7 @@ export class CubeScene {
     for (const cubie of this.cubies) {
       const dimmed = !turning && highlightFace !== undefined && !isInLayer(cubie.position, highlightFace)
       for (const { index, material } of cubie.stickers) {
-        material.color.set(COLOR_HEX[FACE_COLOR[facelets[index] as Face]])
+        material.color.set(colorHex(FACE_COLOR[facelets[index] as Face]))
         if (dimmed) material.color.multiplyScalar(DIM)
       }
     }

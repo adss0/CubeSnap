@@ -1,7 +1,8 @@
-import { FACES, FACE_COLOR, STICKER_COUNT, type Face } from './colors'
+import { FACES, FACE_COLOR, STICKER_COUNT, type Color, type Face } from './colors'
 import { CORNER_FACELETS, EDGE_FACELETS } from './facelets'
 import { applyMoveGeometrically } from './geometry'
 import { parseMove } from './moves'
+import { colorName, inSchemeWords } from './scheme'
 
 /*
  * Layer-by-layer solver, in the app's fixed hold: white (U) on top, green (F) in front.
@@ -59,6 +60,28 @@ export const STAGES: Record<StageId, StageInfo> = {
   },
 }
 
+const STAGE_ACTION: Record<StageId, string> = {
+  cross: 'Place the {piece} edge',
+  corners: 'Insert the {piece} corner',
+  middle: 'Insert the {piece} edge',
+  yellowCross: 'Make the yellow cross on the bottom',
+  yellowEdges: 'Match the yellow edges to their centres',
+  yellowCornersPosition: 'Move the yellow corners into their spots',
+  yellowCornersOrient: 'Twist the yellow corners',
+}
+
+/** Stage text in the current colour scheme's words. */
+export const stageInfo = (stage: StageId): StageInfo => {
+  const info = STAGES[stage]
+  return { title: inSchemeWords(info.title), goal: inSchemeWords(info.goal), explanation: inSchemeWords(info.explanation) }
+}
+
+/** What a segment achieves, e.g. "Place the white–green edge". */
+export const describeSegment = (segment: SolutionSegment): string => {
+  const piece = segment.piece?.colors.map(colorName).join('–') ?? ''
+  return inSchemeWords(STAGE_ACTION[segment.stage]).replace('{piece}', piece)
+}
+
 export const STAGE_ORDER: readonly StageId[] = [
   'cross',
   'corners',
@@ -71,8 +94,8 @@ export const STAGE_ORDER: readonly StageId[] = [
 
 export type SolutionSegment = {
   stage: StageId
-  /** What this group of moves achieves, e.g. "Place the white–green edge". */
-  detail: string
+  /** The piece these moves place, for the first three stages. */
+  piece?: { kind: 'edge' | 'corner'; colors: Color[] }
   moves: string[]
 }
 
@@ -158,7 +181,7 @@ const findEdge = (state: State, k: number) => {
   throw new Error(`Edge ${k} is missing`)
 }
 
-const pieceName = (faces: readonly number[]) => faces.map((f) => FACE_COLOR[FACES[f]]).join('–')
+const pieceColors = (faces: readonly number[]): Color[] => faces.map((f) => FACE_COLOR[FACES[f]])
 
 /* ---------- stage 1: cross (iterative-deepening search) ---------- */
 
@@ -233,7 +256,7 @@ const solveCross = (state: State): { state: State; segments: SolutionSegment[] }
     state = applyMoves(state, best.moves)
     placed.push(best.edge)
     remaining = remaining.filter((k) => k !== best.edge)
-    segments.push({ stage: 'cross', detail: `Place the ${pieceName(edgeColours(best.edge))} edge`, moves: best.moves })
+    segments.push({ stage: 'cross', piece: { kind: 'edge', colors: pieceColors(edgeColours(best.edge)) }, moves: best.moves })
   }
   return { state, segments }
 }
@@ -273,7 +296,7 @@ const solveCorners = (state: State) => {
     const best = options.reduce((a, b) => (b.moves.length < a.moves.length ? b : a))
     state = applyMoves(state, best.moves)
     remaining = remaining.filter((c) => c !== best.corner)
-    segments.push({ stage: 'corners', detail: `Insert the ${pieceName(cornerColours(best.corner))} corner`, moves: best.moves })
+    segments.push({ stage: 'corners', piece: { kind: 'corner', colors: pieceColors(cornerColours(best.corner)) }, moves: best.moves })
   }
   return { state, segments }
 }
@@ -341,7 +364,7 @@ const solveMiddle = (state: State) => {
     state = applyMoves(state, best.moves)
     placed.push(best.edge)
     remaining = remaining.filter((k) => k !== best.edge)
-    segments.push({ stage: 'middle', detail: `Insert the ${pieceName(edgeColours(best.edge))} edge`, moves: best.moves })
+    segments.push({ stage: 'middle', piece: { kind: 'edge', colors: pieceColors(edgeColours(best.edge)) }, moves: best.moves })
   }
   return { state, segments }
 }
@@ -436,8 +459,8 @@ export const solveBeginner = (facelets: string): SolutionSegment[] => {
   let state = toState(facelets)
   const segments: SolutionSegment[] = []
   const add = (list: SolutionSegment[]) => segments.push(...list)
-  const addMoves = (stage: StageId, detail: string, moves: string[]) => {
-    segments.push({ stage, detail, moves })
+  const addMoves = (stage: StageId, moves: string[]) => {
+    segments.push({ stage, moves })
     state = applyMoves(state, moves)
   }
 
@@ -448,10 +471,10 @@ export const solveBeginner = (facelets: string): SolutionSegment[] => {
   const middle = solveMiddle(corners.state)
   add(middle.segments)
   state = middle.state
-  addMoves('yellowCross', 'Make the yellow cross on the bottom', solveYellowCross(state))
-  addMoves('yellowEdges', 'Match the yellow edges to their centres', solveYellowEdges(state))
-  addMoves('yellowCornersPosition', 'Move the yellow corners into their spots', solveYellowCornerPositions(state))
-  addMoves('yellowCornersOrient', 'Twist the yellow corners', solveYellowCornerTwists(state))
+  addMoves('yellowCross', solveYellowCross(state))
+  addMoves('yellowEdges', solveYellowEdges(state))
+  addMoves('yellowCornersPosition', solveYellowCornerPositions(state))
+  addMoves('yellowCornersOrient', solveYellowCornerTwists(state))
 
   return segments
     .map((segment) => ({ ...segment, moves: simplifyMoves(segment.moves) }))

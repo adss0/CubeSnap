@@ -1,4 +1,5 @@
-import { COLORS, COLOR_HEX, STICKERS_PER_FACE, type Color, type CubeColors } from '../cube/colors'
+import { COLORS, STICKERS_PER_FACE, type Color, type CubeColors } from '../cube/colors'
+import { colorHex, colorName } from '../cube/scheme'
 
 type ColorPaletteProps = {
   colors: CubeColors
@@ -20,8 +21,8 @@ export const ColorPalette = ({ colors, selected, onSelect }: ColorPaletteProps) 
           className={color === selected ? 'swatch swatch--selected' : 'swatch'}
           onClick={() => onSelect(color)}
         >
-          <span className="swatch-chip" style={{ background: COLOR_HEX[color] }} />
-          <span className="swatch-name">{color}</span>
+          <span className="swatch-chip" style={{ background: colorHex(color) }} />
+          <span className="swatch-name">{colorName(color)}</span>
           <span className={isOff ? 'swatch-count swatch-count--off' : 'swatch-count'}>
             {count}/9
           </span>

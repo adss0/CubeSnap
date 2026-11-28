@@ -1,4 +1,4 @@
-import { STAGES, STAGE_ORDER } from './beginner'
+import { STAGE_ORDER, describeSegment, stageInfo } from './beginner'
 import { solveBeginnerInWorker, solveFast } from './solver'
 
 export type SolveMode = 'fast' | 'beginner'
@@ -30,11 +30,11 @@ export const solve = async (facelets: string, mode: SolveMode): Promise<Segment[
   }
   const segments = await solveBeginnerInWorker(facelets)
   return segments.map((segment) => {
-    const info = STAGES[segment.stage]
+    const info = stageInfo(segment.stage)
     const number = STAGE_ORDER.indexOf(segment.stage) + 1
     return {
       title: `Stage ${number} of ${STAGE_ORDER.length}: ${info.title}`,
-      detail: `${segment.detail}.`,
+      detail: `${describeSegment(segment)}.`,
       goal: info.goal,
       explanation: info.explanation,
       moves: segment.moves,
