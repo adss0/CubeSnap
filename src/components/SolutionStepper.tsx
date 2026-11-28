@@ -3,6 +3,7 @@ import { describeMove, parseMove } from '../cube/moves'
 import { SOLVE_MODE_LABEL, type Segment, type SolveMode } from '../cube/solution'
 import { colorsFromFacelets, statesAlong } from '../cube/state'
 import { CubeNet } from './CubeNet'
+import { FallbackBoundary } from './FallbackBoundary'
 import { useSolutionPlayer } from './useSolutionPlayer'
 
 const Cube3D = lazy(() => import('./Cube3D').then((module) => ({ default: module.Cube3D })))
@@ -190,6 +191,13 @@ export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, o
       </div>
 
       {view === '3d' ? (
+        <FallbackBoundary
+          fallback={<CubeNet colors={colorsFromFacelets(states[step])} highlightFace={moves[step]?.face} />}
+          onError={() => {
+            player.finishAnimation()
+            setView('net')
+          }}
+        >
         <Suspense fallback={<CubeNet colors={colorsFromFacelets(states[displayStep])} />}>
           <Cube3D
             facelets={states[displayStep]}
@@ -200,6 +208,7 @@ export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, o
             resetViewSignal={resetViewSignal}
           />
         </Suspense>
+        </FallbackBoundary>
       ) : (
         <CubeNet colors={colorsFromFacelets(states[displayStep])} highlightFace={currentMove?.face} />
       )}

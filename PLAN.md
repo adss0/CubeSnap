@@ -27,7 +27,7 @@
 | Solver (beginner) | Own TypeScript implementation on top of cubejs's cube model | No library teaches the steps, so we write the stages ourselves |
 | Camera | `getUserMedia` + Canvas 2D | Built into the browser, no dependency |
 | Colour detection | Sample a 3x3 grid inside a guide overlay, convert to **CIELAB**, classify against the centre stickers, then balance so each colour gets exactly 9 stickers | Robust to lighting without shipping OpenCV.js (about 8 MB). OpenCV stays a fallback option |
-| 3D view | **three.js** via **@react-three/fiber** (MIT) | Animated moves in the step-by-step view |
+| 3D view | **three.js** (MIT), driven directly from a small scene class | Animated moves in the step-by-step view. Plain three (no React renderer) lets the bundler keep only the classes used |
 | PWA / offline | **vite-plugin-pwa** | Installable, works offline |
 | Tests | **Vitest** | Native to Vite |
 | Lint | **oxlint** | Already in the scaffold, very fast |
@@ -62,7 +62,7 @@
 
 ### Phase 2: 3D cube and animated moves ✅
 - [x] Sticker geometry model (`geometry.ts`), tested against the solver for all 18 moves
-- [x] Render the cube state with @react-three/fiber, lazy-loaded so the editor stays light
+- [x] Render the cube state with three.js, lazy-loaded so the editor stays light
 - [x] Animate each move (quarter and half turns), with play/pause/step controls; stepping back plays the inverse turn
 - [x] Orbit controls, plus a "reset view" back to white-up/green-front
 - [x] Highlight the face that is about to turn (the other layers are dimmed)
@@ -93,7 +93,7 @@
 - [ ] vite-plugin-pwa: manifest, icons, offline cache (including the solver worker)
 - [ ] Remember the last cube and step
 - [ ] Accessibility: colour-blind sticker labels (W/Y/R/O/G/B), keyboard stepping
-- [ ] Trim the 3D chunk (about 250 KB gzipped): drop drei for three's own OrbitControls and plain geometry
+- [x] Trim the 3D chunk from about 250 KB to about 138 KB gzipped: drop drei and @react-three/fiber for plain three.js with its own OrbitControls and RoundedBoxGeometry; fall back to the 2D net if WebGL or the chunk fails
 - [ ] GitHub Actions: lint, test, build, then deploy to GitHub Pages
 
 **Done when:** it is installable on a phone from the Pages URL and works offline.

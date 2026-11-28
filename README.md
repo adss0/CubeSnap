@@ -21,7 +21,7 @@ Hold the cube with the **white centre on top** and the **green centre facing you
 
 ## Tech stack
 
-Vite · React 19 · TypeScript · cubejs (Kociemba solver in a Web Worker) · Canvas + CIELAB colour detection · three.js / @react-three/fiber · vite-plugin-pwa · Vitest · GitHub Pages
+Vite · React 19 · TypeScript · cubejs (Kociemba solver in a Web Worker) · Canvas + CIELAB colour detection · three.js · vite-plugin-pwa · Vitest · GitHub Pages
 
 All of it is free and open source, and there is no backend.
 
