@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ColorPalette } from './components/ColorPalette'
 import { CubeNet } from './components/CubeNet'
 import { SolutionStepper } from './components/SolutionStepper'
@@ -9,19 +9,25 @@ import { randomColors, solvedColors } from './cube/state'
 import { validateColors } from './cube/validate'
 import type { Detection } from './scan/colorDetection'
 import { Scanner } from './scan/Scanner'
+import { loadSession, saveSession } from './storage'
 
-type Solution = { startFacelets: string; mode: SolveMode; segments: Segment[] }
+type Solution = { startFacelets: string; mode: SolveMode; segments: Segment[]; initialStep?: number }
 
 type SolverStatus = 'warming' | 'ready' | 'solving'
 
+const saved = loadSession()
+
 export const App = () => {
-  const [colors, setColors] = useState<Color[]>(solvedColors)
+  const [colors, setColors] = useState<Color[]>(() => saved?.colors ?? solvedColors())
   const [brush, setBrush] = useState<Color>('white')
   const [errors, setErrors] = useState<string[]>([])
   const [status, setStatus] = useState<SolverStatus>('warming')
-  const [solution, setSolution] = useState<Solution>()
+  const [solution, setSolution] = useState<Solution | undefined>(() =>
+    saved?.solution && { ...saved.solution, initialStep: saved.solution.step },
+  )
+  const step = useRef(saved?.solution?.step ?? 0)
   const [scanning, setScanning] = useState(false)
-  const [mode, setMode] = useState<SolveMode>('fast')
+  const [mode, setMode] = useState<SolveMode>(saved?.mode ?? 'fast')
   const [uncertain, setUncertain] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
@@ -29,6 +35,25 @@ export const App = () => {
       .then(() => setStatus('ready'))
       .catch((error: unknown) => setErrors([`The solver failed to start: ${String(error)}`]))
   }, [])
+
+  const persist = (stepNow = step.current) => {
+    step.current = stepNow
+    saveSession({
+      colors,
+      mode,
+      solution: solution && {
+        startFacelets: solution.startFacelets,
+        mode: solution.mode,
+        segments: solution.segments,
+        step: stepNow,
+      },
+    })
+  }
+
+  // Writes to localStorage, an external system, whenever the cube or solution changes.
+  useEffect(() => {
+    persist()
+  })
 
   const paintSticker = (index: number) => {
     setErrors([])
@@ -69,6 +94,7 @@ export const App = () => {
         setSolution(undefined)
         return
       }
+      step.current = 0
       setSolution({ startFacelets: facelets, mode: chosenMode, segments })
     } catch (error) {
       setErrors([`Could not solve this cube: ${String(error)}`])
@@ -106,6 +132,8 @@ export const App = () => {
           key={`${solution.startFacelets}-${solution.mode}`}
           startFacelets={solution.startFacelets}
           segments={solution.segments}
+          initialStep={solution.initialStep}
+          onStepChange={persist}
           mode={solution.mode}
           onModeChange={changeSolutionMode}
           onDone={() => setSolution(undefined)}

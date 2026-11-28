@@ -11,8 +11,8 @@ const AUTOPLAY_PAUSE_MS = 180
  * Drives stepping through a solution. With `animate` on, each step plays a layer
  * turn first and only advances once it finishes; without it, steps change at once.
  */
-export const useSolutionPlayer = (moves: readonly Move[], animate: boolean) => {
-  const [step, setStep] = useState(0)
+export const useSolutionPlayer = (moves: readonly Move[], animate: boolean, initialStep = 0) => {
+  const [step, setStep] = useState(() => Math.min(Math.max(0, initialStep), moves.length))
   const [animation, setAnimation] = useState<PlayerAnimation>()
   const [playRequested, setPlayRequested] = useState(false)
   const nextId = useRef(0)

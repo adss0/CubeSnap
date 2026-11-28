@@ -13,7 +13,10 @@ npm install
 npm run dev      # start the dev server
 npm test         # run unit tests
 npm run build    # type-check + production build
+npm run preview  # serve the build (the service worker only runs here, not in dev)
 ```
+
+Every push to `main` is linted, tested, built and deployed to GitHub Pages by `.github/workflows/ci.yml`. Pages has to be switched on once in the repository settings (Source: GitHub Actions).
 
 ## How to hold the cube
 
@@ -21,7 +24,7 @@ Hold the cube with the **white centre on top** and the **green centre facing you
 
 ## Tech stack
 
-Vite · React 19 · TypeScript · cubejs (Kociemba solver in a Web Worker) · Canvas + CIELAB colour detection · three.js · vite-plugin-pwa · Vitest · GitHub Pages
+Vite · React 19 · TypeScript · cubejs (Kociemba solver in a Web Worker) · Canvas + CIELAB colour detection · three.js · service worker + web manifest (PWA) · Vitest · GitHub Actions · GitHub Pages
 
 All of it is free and open source, and there is no backend.
 
@@ -34,7 +37,7 @@ All of it is free and open source, and there is no backend.
 | 2 | 3D cube with animated moves | ✅ Done |
 | 3 | Camera capture and colour detection, with tap-to-fix review | ✅ Done |
 | 4 | Beginner (layer-by-layer) mode with explanations | ✅ Done |
-| 5 | PWA/offline, accessibility, CI and deploy to GitHub Pages | ⏳ |
+| 5 | PWA/offline, accessibility, CI and deploy to GitHub Pages | ✅ Done |
 | 6 | Stretch: 2x2, guide-free detection, solve history | 💭 |
 
 The full plan, with tasks, done criteria and design notes, is in **[PLAN.md](PLAN.md)**.

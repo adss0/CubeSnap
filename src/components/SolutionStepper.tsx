@@ -18,12 +18,23 @@ const prefersReducedMotion = () =>
 type SolutionStepperProps = {
   startFacelets: string
   segments: readonly Segment[]
+  /** Step to resume at, e.g. after a reload. */
+  initialStep?: number
+  onStepChange?: (step: number) => void
   mode: SolveMode
   onModeChange: (mode: SolveMode) => void
   onDone: () => void
 }
 
-export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, onDone }: SolutionStepperProps) => {
+export const SolutionStepper = ({
+  startFacelets,
+  segments,
+  initialStep = 0,
+  onStepChange,
+  mode,
+  onModeChange,
+  onDone,
+}: SolutionStepperProps) => {
   const moves = useMemo(() => segments.flatMap((segment) => segment.moves.map(parseMove)), [segments])
   /** For each move, the index of the segment it belongs to. */
   const segmentOfStep = useMemo(
@@ -37,8 +48,12 @@ export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, o
   const [view, setView] = useState<View>('3d')
   const [resetViewSignal, setResetViewSignal] = useState(0)
   const animate = view === '3d' && !prefersReducedMotion()
-  const player = useSolutionPlayer(moves, animate)
+  const player = useSolutionPlayer(moves, animate, initialStep)
   const { step, isFinished, playing, animation, displayStep } = player
+
+  useEffect(() => {
+    onStepChange?.(step)
+  }, [onStepChange, step])
   const currentMove = animation?.move ?? moves[step]
   const segment = isFinished ? undefined : segments[segmentOfStep[step]]
   const showSegments = segments.length > 1
@@ -69,6 +84,10 @@ export const SolutionStepper = ({ startFacelets, segments, mode, onModeChange, o
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Space on a focused button should press that button, not play/pause.
+      if (event.key === ' ' && target.closest('button, summary')) return
       if (event.key === 'ArrowRight') player.stepForward()
       if (event.key === 'ArrowLeft') player.stepBack()
       if (event.key === ' ') {

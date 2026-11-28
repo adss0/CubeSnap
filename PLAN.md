@@ -28,7 +28,7 @@
 | Camera | `getUserMedia` + Canvas 2D | Built into the browser, no dependency |
 | Colour detection | Sample a 3x3 grid inside a guide overlay, convert to **CIELAB**, classify against the centre stickers, then balance so each colour gets exactly 9 stickers | Robust to lighting without shipping OpenCV.js (about 8 MB). OpenCV stays a fallback option |
 | 3D view | **three.js** (MIT), driven directly from a small scene class | Animated moves in the step-by-step view. Plain three (no React renderer) lets the bundler keep only the classes used |
-| PWA / offline | **vite-plugin-pwa** | Installable, works offline |
+| PWA / offline | Web app manifest + a **small service worker generated at build time** (`scripts/service-worker-plugin.ts`) | Installable and works offline. It precaches the exact build output (page, chunks, solver worker, icons) without adding a dependency |
 | Tests | **Vitest** | Native to Vite |
 | Lint | **oxlint** | Already in the scaffold, very fast |
 | Hosting | **GitHub Pages** via GitHub Actions | Free static hosting |
@@ -89,12 +89,13 @@
 
 **Done when:** a beginner can follow the stages and finish the cube.
 
-### Phase 5: PWA, polish and deploy
-- [ ] vite-plugin-pwa: manifest, icons, offline cache (including the solver worker)
-- [ ] Remember the last cube and step
-- [ ] Accessibility: colour-blind sticker labels (W/Y/R/O/G/B), keyboard stepping
+### Phase 5: PWA, polish and deploy ✅
+- [x] Manifest, icons (drawn by `scripts/generate-icons.mjs`) and an offline cache that includes the solver worker and the 3D chunk; checked offline against a production build
+- [x] Remember the last cube, mode and solution step (localStorage)
+- [x] Accessibility: colour-blind sticker labels (W/Y/R/O/G/B), keyboard stepping that leaves focused buttons alone, visible focus rings, reduced motion
 - [x] Trim the 3D chunk from about 250 KB to about 138 KB gzipped: drop drei and @react-three/fiber for plain three.js with its own OrbitControls and RoundedBoxGeometry; fall back to the 2D net if WebGL or the chunk fails
-- [ ] GitHub Actions: lint, test, build, then deploy to GitHub Pages
+- [x] GitHub Actions (`.github/workflows/ci.yml`): lint, test, build, then deploy `main` to GitHub Pages
+- [ ] Turn on Pages for the repo (Settings → Pages → Source: GitHub Actions), then install from the Pages URL on a phone
 
 **Done when:** it is installable on a phone from the Pages URL and works offline.
 
@@ -123,5 +124,4 @@ src/
 
 ## Open questions
 
-- GitHub remote name and whether to deploy publicly on Pages.
 - Colour scheme: the standard Western scheme (white opposite yellow, green opposite blue, red opposite orange) is assumed. Japanese-scheme cubes would need a setting.
