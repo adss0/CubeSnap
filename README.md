@@ -6,7 +6,8 @@ Photograph a scrambled 3x3 Rubik's cube and CubeSnap tells you, step by step, ho
 - **Beginner mode:** the layer-by-layer method, with each stage explained.
 - **Scan with the camera:** six guided photos (or uploads), read automatically, with a tap-to-fix review.
 - **Animated 3D cube** that turns the layer for each step, plus a 2D net view.
-- **Practice timer** with random-state scrambles and best / average-of-5 / average-of-12.
+- **Lessons** that teach the beginner method one layer at a time, each with a moving demo.
+- **Practice timer** with random-state scrambles, plus statistics: best, averages of 5 and 12, trend, spread and history.
 - **Custom colours** for cubes that don't use the standard sticker colours.
 - Runs entirely in your browser: free, private and works offline (installable PWA).
 
@@ -51,5 +52,6 @@ All of it is free and open source, and there is no backend.
 | 4 | Beginner (layer-by-layer) mode with explanations | ✅ Done |
 | 5 | PWA/offline, accessibility, CI and deploy to GitHub Pages | ✅ Done |
 | 6 | Stretch: live auto-capture, custom colour schemes, practice timer | ✅ Done |
+| 7 | Redesign: new look, home page, lessons, statistics, install prompt | ✅ Done |
 
 The full plan, with tasks, done criteria and design notes, is in **[PLAN.md](PLAN.md)**.

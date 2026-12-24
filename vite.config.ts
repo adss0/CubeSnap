@@ -7,6 +7,6 @@ export default defineConfig({
   // GitHub Pages serves the app from /<repo>/, so the deploy workflow sets BASE_PATH.
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), serviceWorker()],
-  // The lazy 3D chunk is mostly three.js's WebGL renderer (about 560 KB, 138 KB gzipped).
-  build: { chunkSizeWarningLimit: 600 },
+  // The lazy 3D chunk is mostly three.js's WebGL renderer (about 610 KB, 152 KB gzipped).
+  build: { chunkSizeWarningLimit: 650 },
 })

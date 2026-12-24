@@ -1,188 +1,320 @@
 import {
-  AmbientLight,
+  Color,
   DirectionalLight,
   Group,
-  Mesh,
-  MeshStandardMaterial,
+  HemisphereLight,
+  MathUtils,
+  NeutralToneMapping,
+  PCFShadowMap,
+  PMREMGenerator,
   PerspectiveCamera,
-  PlaneGeometry,
   Quaternion,
   Scene,
+  Spherical,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FACE_COLOR, type Face } from '../cube/colors'
-import { colorHex } from '../cube/scheme'
-import { FACE_NORMAL, STICKER_PLACEMENTS, isInLayer, moveAngle, type Vec3 } from '../cube/geometry'
+import { FACE_NORMAL, isInLayer, moveAngle } from '../cube/geometry'
 import type { Move } from '../cube/moves'
+import { colorHex } from '../cube/scheme'
+import { buildCubeModel, type Cubie } from './cubeModel'
+import { TurnArrow } from './turnArrow'
 
 export type SceneAnimation = { id: number; move: Move; durationMs: number }
 
-type Cubie = { position: Vec3; group: Group; stickers: { index: number; material: MeshStandardMaterial }[] }
+/** Where the camera rests. 'below' shows the bottom face, where the last layer is solved. */
+export type CameraView = 'front' | 'below'
 
-/** Applied in linear colour space, so it looks about 35% as bright. */
-const DIM = 0.12
-const CAMERA_POSITION = new Vector3(4.2, 3.6, 5.6)
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-
-/** Rotation that turns a plane facing +z so it faces the given normal. */
-const planeRotation = ([x, y, z]: Vec3): [number, number, number] => {
-  if (x !== 0) return [0, (x * Math.PI) / 2, 0]
-  if (y !== 0) return [(-y * Math.PI) / 2, 0, 0]
-  return [0, z > 0 ? 0 : Math.PI, 0]
+export type SceneOptions = {
+  /** Slow float and sway, for cubes that are on show rather than being worked on. */
+  floating: boolean
+  /** 'full' = drag and zoom, 'orbit' = drag sideways while the page can still scroll. */
+  interaction: 'full' | 'orbit' | 'none'
 }
 
-const buildCubies = (bodyGeometry: RoundedBoxGeometry, stickerGeometry: PlaneGeometry): Cubie[] => {
-  const bodyMaterial = new MeshStandardMaterial({ color: '#0b0c0e', roughness: 0.6 })
-  const byKey = new Map<string, Cubie>()
-  STICKER_PLACEMENTS.forEach(({ cubie, normal }, index) => {
-    const key = cubie.join()
-    let entry = byKey.get(key)
-    if (!entry) {
-      const group = new Group()
-      group.position.set(...cubie)
-      group.add(new Mesh(bodyGeometry, bodyMaterial))
-      entry = { position: cubie, group, stickers: [] }
-      byKey.set(key, entry)
-    }
-    const material = new MeshStandardMaterial({ roughness: 0.45 })
-    const sticker = new Mesh(stickerGeometry, material)
-    sticker.position.set(normal[0] * 0.485, normal[1] * 0.485, normal[2] * 0.485)
-    sticker.rotation.set(...planeRotation(normal))
-    entry.group.add(sticker)
-    entry.stickers.push({ index, material })
-  })
-  return [...byKey.values()]
+export type SceneState = {
+  facelets: string
+  /** One character per sticker; '0' greys it out. Leave out to show every colour. */
+  mask?: string
+  /** The move about to be made: its layer stays bright and gets a direction arrow. */
+  nextMove?: Move
+  animation?: SceneAnimation
+  onAnimationEnd: () => void
+}
+
+/** Brightness of the layers that are not about to turn, in linear light. */
+const DIM = 0.2
+const GREYED = new Color('#4a4d56')
+const FADE_RATE = 12
+const VIEW_POSITION: Record<CameraView, Vector3> = {
+  front: new Vector3(5.2, 4.35, 6.9),
+  below: new Vector3(5.2, -4.7, 6.7),
+}
+const VIEW_MOVE_MS = 520
+const FIELD_OF_VIEW = 32
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+/** Starts at speed and settles gently, like a layer being flicked and caught. */
+const easeTurn = (t: number) => {
+  const flick = 1 - (1 - t) ** 3
+  return flick * 0.55 + easeInOutCubic(t) * 0.45
 }
 
 /**
- * A small imperative three.js scene for the cube. Plain three (rather than a React
- * renderer) keeps the bundle to the classes actually used.
+ * A small imperative three.js scene for the cube. It draws only when something
+ * changes, so a cube at rest costs nothing.
  */
 export class CubeScene {
+  private readonly host: HTMLElement
+  private readonly options: SceneOptions
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
-  private readonly camera = new PerspectiveCamera(34, 1, 0.1, 100)
+  private readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 100)
   private readonly controls: OrbitControls
-  private readonly cubies: Cubie[]
+  private readonly environment: WebGLRenderTarget
+  private readonly model = buildCubeModel()
+  private readonly cube = new Group()
   private readonly pivot = new Group()
+  private readonly arrow = new TurnArrow()
+  private readonly baseColors: Color[] = Array.from({ length: 54 }, () => new Color())
   private readonly resizeObserver: ResizeObserver
-  private readonly disposables: { dispose: () => void }[] = []
+  private readonly visibilityObserver: IntersectionObserver
   private animation?: SceneAnimation & { axis: Vector3; startedAt?: number; ended: boolean }
   private onAnimationEnd?: () => void
+  private viewMove?: { from: Spherical; to: Spherical; startedAt?: number }
+  private lastTime = 0
+  private onScreen = true
+  private fading = true
   private dirty = true
-  private readonly host: HTMLElement
 
-  constructor(host: HTMLElement) {
+  constructor(host: HTMLElement, options: SceneOptions) {
     this.host = host
+    this.options = options
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // Keeps product colours true, so the tiles match the 2D net and the real stickers.
+    this.renderer.toneMapping = NeutralToneMapping
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = PCFShadowMap
     host.appendChild(this.renderer.domElement)
 
-    this.camera.position.copy(CAMERA_POSITION)
-    this.camera.lookAt(0, 0, 0)
-    this.scene.add(new AmbientLight(0xffffff, 1.6))
-    const key = new DirectionalLight(0xffffff, 1.4)
-    key.position.set(5, 8, 6)
-    const fill = new DirectionalLight(0xffffff, 0.5)
-    fill.position.set(-6, -4, -5)
-    this.scene.add(key, fill, this.pivot)
+    const generator = new PMREMGenerator(this.renderer)
+    this.environment = generator.fromScene(new RoomEnvironment(), 0.04)
+    generator.dispose()
+    this.scene.environment = this.environment.texture
+    this.scene.environmentIntensity = 0.55
+    this.addLights()
 
-    const bodyGeometry = new RoundedBoxGeometry(0.96, 0.96, 0.96, 3, 0.08)
-    const stickerGeometry = new PlaneGeometry(0.8, 0.8)
-    this.disposables.push(bodyGeometry, stickerGeometry)
-    this.cubies = buildCubies(bodyGeometry, stickerGeometry)
-    this.cubies.forEach((cubie) => this.scene.add(cubie.group))
+    this.model.cubies.forEach((cubie) => this.cube.add(cubie.group))
+    this.cube.add(this.pivot, this.arrow.group)
+    this.scene.add(this.cube)
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-    this.controls.enablePan = false
-    this.controls.enableZoom = false
-    this.controls.rotateSpeed = 0.8
-    this.controls.addEventListener('change', this.invalidate)
+    this.camera.position.copy(VIEW_POSITION.front)
+    this.controls = this.createControls()
+    this.controls.update()
 
     this.resizeObserver = new ResizeObserver(this.resize)
     this.resizeObserver.observe(host)
+    this.visibilityObserver = new IntersectionObserver(([entry]) => {
+      this.onScreen = entry.isIntersecting
+    })
+    this.visibilityObserver.observe(host)
     this.resize()
     this.renderer.setAnimationLoop(this.tick)
   }
 
   /** Shows a state. With an animation, the named layer turns away from this state. */
-  show(facelets: string, highlightFace: Face | undefined, animation: SceneAnimation | undefined, onAnimationEnd: () => void) {
+  show({ facelets, mask, nextMove, animation, onAnimationEnd }: SceneState) {
     this.onAnimationEnd = onAnimationEnd
     if (animation?.id !== this.animation?.id) this.startAnimation(animation)
-    const turning = this.animation?.move.face
-    for (const cubie of this.cubies) {
-      const dimmed = !turning && highlightFace !== undefined && !isInLayer(cubie.position, highlightFace)
-      for (const { index, material } of cubie.stickers) {
-        material.color.set(colorHex(FACE_COLOR[facelets[index] as Face]))
-        if (dimmed) material.color.multiplyScalar(DIM)
-      }
+    this.arrow.point(this.animation ? undefined : nextMove)
+    for (let i = 0; i < this.baseColors.length; i++) {
+      if (mask?.[i] === '0') this.baseColors[i].copy(GREYED)
+      else this.baseColors[i].set(colorHex(FACE_COLOR[facelets[i] as Face]))
     }
-    this.invalidate()
+    for (const cubie of this.model.cubies) {
+      cubie.targetLevel = !nextMove || isInLayer(cubie.position, nextMove.face) ? 1 : DIM
+      this.paint(cubie)
+    }
+    this.fading = true
   }
 
-  resetView() {
-    this.controls.reset()
-    this.camera.position.copy(CAMERA_POSITION)
-    this.camera.lookAt(0, 0, 0)
-    this.invalidate()
+  lookFrom(view: CameraView, instant = false) {
+    if (instant) {
+      this.camera.position.copy(VIEW_POSITION[view]).multiplyScalar(this.fitScale())
+      this.controls.update()
+      this.invalidate()
+      return
+    }
+    const from = new Spherical().setFromVector3(this.camera.position)
+    const to = new Spherical().setFromVector3(VIEW_POSITION[view])
+    to.radius *= this.fitScale()
+    // Go the short way round.
+    from.theta = to.theta + MathUtils.euclideanModulo(from.theta - to.theta + Math.PI, Math.PI * 2) - Math.PI
+    this.viewMove = { from, to }
   }
 
   dispose() {
     this.renderer.setAnimationLoop(null)
     this.resizeObserver.disconnect()
+    this.visibilityObserver.disconnect()
     this.controls.dispose()
-    this.cubies.forEach((cubie) => cubie.stickers.forEach(({ material }) => material.dispose()))
-    this.disposables.forEach((item) => item.dispose())
+    this.model.dispose()
+    this.arrow.dispose()
+    this.environment.dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
 
+  private addLights() {
+    const key = new DirectionalLight(0xfffaf2, 2.1)
+    key.position.set(4.5, 9, 6)
+    key.castShadow = true
+    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.bias = -0.0006
+    key.shadow.normalBias = 0.025
+    key.shadow.radius = 4
+    Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 4, far: 18 })
+    const rim = new DirectionalLight(0xdfe8ff, 0.9)
+    rim.position.set(-7, 2, -5)
+    const lift = new DirectionalLight(0xffffff, 0.7)
+    lift.position.set(2, -7, 5)
+    this.scene.add(new HemisphereLight(0xffffff, 0x3a3d46, 0.5), key, rim, lift)
+  }
+
+  private createControls(): OrbitControls {
+    const { interaction } = this.options
+    const canvas = this.renderer.domElement
+    const controls = new OrbitControls(this.camera, canvas)
+    controls.enabled = interaction !== 'none'
+    controls.enablePan = false
+    controls.enableZoom = interaction === 'full'
+    controls.minDistance = 6.5
+    controls.maxDistance = 16
+    controls.zoomSpeed = 0.7
+    controls.rotateSpeed = 0.75
+    controls.enableDamping = true
+    controls.dampingFactor = 0.09
+    controls.addEventListener('change', this.invalidate)
+    controls.addEventListener('start', () => (this.viewMove = undefined))
+    if (interaction === 'orbit') canvas.style.touchAction = 'pan-y'
+    if (interaction === 'none') canvas.style.touchAction = 'auto'
+    return controls
+  }
+
   private startAnimation(animation: SceneAnimation | undefined) {
     this.pivot.quaternion.identity()
-    for (const cubie of this.cubies) this.scene.add(cubie.group)
+    for (const cubie of this.model.cubies) this.cube.add(cubie.group)
     if (!animation) {
       this.animation = undefined
       return
     }
-    for (const cubie of this.cubies) {
+    for (const cubie of this.model.cubies) {
       if (isInLayer(cubie.position, animation.move.face)) this.pivot.add(cubie.group)
     }
     this.animation = { ...animation, axis: new Vector3(...FACE_NORMAL[animation.move.face]), ended: false }
+  }
+
+  private paint(cubie: Cubie) {
+    for (const { index, material } of cubie.tiles) {
+      material.color.copy(this.baseColors[index]).multiplyScalar(cubie.level)
+    }
   }
 
   private readonly invalidate = () => {
     this.dirty = true
   }
 
+  /** Narrow stages need the camera further back so the cube still fits sideways. */
+  private fitScale(): number {
+    return this.camera.aspect < 1 ? Math.min(1.5, 1 / this.camera.aspect) : 1
+  }
+
   private readonly resize = () => {
     const { clientWidth: width, clientHeight: height } = this.host
     if (width === 0 || height === 0) return
     this.renderer.setSize(width, height, false)
-    this.renderer.domElement.style.width = '100%'
-    this.renderer.domElement.style.height = '100%'
+    const previousScale = this.fitScale()
     this.camera.aspect = width / height
+    this.camera.position.multiplyScalar(this.fitScale() / previousScale)
     this.camera.updateProjectionMatrix()
-    this.invalidate()
+    this.controls.update()
+    // Resizing clears the canvas, so draw now rather than flash an empty frame.
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  private advanceTurn(time: number) {
+    const { animation } = this
+    if (!animation || animation.ended) return
+    animation.startedAt ??= time
+    const progress = Math.min(1, (time - animation.startedAt) / animation.durationMs)
+    this.pivot.quaternion.copy(
+      new Quaternion().setFromAxisAngle(animation.axis, moveAngle(animation.move) * easeTurn(progress)),
+    )
+    this.dirty = true
+    if (progress >= 1) {
+      animation.ended = true
+      this.onAnimationEnd?.()
+    }
+  }
+
+  private advanceView(time: number) {
+    const { viewMove } = this
+    if (!viewMove) return
+    viewMove.startedAt ??= time
+    const progress = Math.min(1, (time - viewMove.startedAt) / VIEW_MOVE_MS)
+    const k = easeInOutCubic(progress)
+    const { from, to } = viewMove
+    this.camera.position.setFromSphericalCoords(
+      MathUtils.lerp(from.radius, to.radius, k),
+      MathUtils.lerp(from.phi, to.phi, k),
+      MathUtils.lerp(from.theta, to.theta, k),
+    )
+    this.dirty = true
+    if (progress >= 1) this.viewMove = undefined
+  }
+
+  private advanceFades(seconds: number) {
+    if (!this.fading) return
+    const fade = 1 - Math.exp(-seconds * FADE_RATE)
+    let moving = this.arrow.update(this.camera.position, fade)
+    for (const cubie of this.model.cubies) {
+      if (cubie.level === cubie.targetLevel) continue
+      cubie.level += (cubie.targetLevel - cubie.level) * fade
+      if (Math.abs(cubie.targetLevel - cubie.level) < 0.005) cubie.level = cubie.targetLevel
+      else moving = true
+      this.paint(cubie)
+    }
+    this.fading = moving
+    this.dirty = true
   }
 
   private readonly tick = (time: number) => {
-    const animation = this.animation
-    if (animation && !animation.ended) {
-      animation.startedAt ??= time
-      const progress = Math.min(1, (time - animation.startedAt) / animation.durationMs)
-      const angle = moveAngle(animation.move) * easeInOutCubic(progress)
-      this.pivot.quaternion.copy(new Quaternion().setFromAxisAngle(animation.axis, angle))
+    const seconds = Math.min(0.1, (time - this.lastTime) / 1000)
+    this.lastTime = time
+    if (!this.onScreen) {
+      // Off screen, a turn has nothing to show, but the player still waits for it to end.
+      this.advanceTurn(time)
+      return
+    }
+    this.advanceTurn(time)
+    this.advanceView(time)
+    this.controls.update()
+    this.advanceFades(seconds)
+    if (this.options.floating) {
+      this.cube.position.y = Math.sin(time / 1500) * 0.07
+      this.cube.rotation.y = Math.sin(time / 4200) * 0.22
+      this.cube.rotation.x = Math.sin(time / 5300) * 0.05
       this.dirty = true
-      if (progress >= 1) {
-        animation.ended = true
-        this.onAnimationEnd?.()
-      }
     }
     if (!this.dirty) return
     this.dirty = false
+    if (!this.fading) this.arrow.update(this.camera.position, 1)
     this.renderer.render(this.scene, this.camera)
   }
 }

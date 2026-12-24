@@ -105,6 +105,19 @@
 - [x] Custom colour schemes: name and colour each face to match a non-standard cube. All text (moves, stages, errors, scan prompts) and drawing follow the scheme, and the live preview uses the picked colours as references
 - [x] Practice timer with random-state scrambles: hold-and-release start, best / average of 5 / average of 12, times kept on the device, and "show me how to solve it" for any scramble
 
+### Phase 7: Redesign ✅
+- [x] One dark design system (`src/styles`): Geist, neutral surfaces, and lime kept for actions and progress so it never competes with sticker colours
+- [x] App shell with hash routes: a slim sidebar on wide screens, a bottom bar on phones, and a full-height scanner
+- [x] Solver: raised-tile cube, an arrow for the next turn, the full move list, stage track, playback speed and a summary at the end
+- [x] Scanner: larger preview, corner guides, live hints, progress per face, and retake
+- [x] Eight lessons that follow the beginner solver's stages, with progress kept on the device
+- [x] Timer and statistics pages: trend, spread, activity and history, with undo for deleted times
+- [x] Install prompt, new icons, app shortcuts and a loading screen
+- [x] Checked from 375 to 1920 px wide and on a sideways phone, with reduced motion, offline, and with a simulated camera feed
+- [ ] Try the scanner on a real cube with a real camera
+
+**Done when:** every feature works in the new design on phone and desktop.
+
 **Later ideas (not planned yet):** 2x2 support, detecting the cube without the guide overlay (OpenCV.js), scanning two faces per photo.
 
 ## Project layout
@@ -121,12 +134,19 @@ src/
     solver.worker.ts
     beginner.ts    # layer-by-layer solver, stage by stage
     scheme.ts      # colour names and sticker colours (custom schemes)
-    solution.ts    # Fast / Beginner solve → segments for the stepper
+    solution.ts    # Fast / Beginner solve → segments for the solution view
+  shell/           # app frame, routes, install prompt
+  home/            # home page
+  solve/           # editor, solution view, playback controls
   scan/            # camera, photo upload, CIELAB colour reading
-  practice/        # timer, scrambles and stats
-  components/      # React UI (CubeNet, ColorPalette, SolutionStepper, Cube3D)
+  learn/           # lessons, demos and progress
+  practice/        # timer, scrambles, statistics and charts
+  settings/        # cube colours, install
+  components/      # cube views shared by the pages (3D scene, net, palette)
+  ui/              # small shared pieces (icons, toasts, dialog)
+  styles/          # design tokens and page styles
   vendor/cubejs/   # vendored Kociemba solver (MIT), as ES modules
-  App.tsx
+  main.tsx
 ```
 
 ## Notes

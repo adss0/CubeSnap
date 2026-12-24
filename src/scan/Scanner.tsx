@@ -1,14 +1,20 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { FACES, FACE_COLOR, FACE_NAME, type Color, type Face } from '../cube/colors'
-import { colorHex, faceColorName } from '../cube/scheme'
-import { classifyStickers, defaultSquare, sampleFace, type Detection, type Rgb } from './colorDetection'
+import { FACES, FACE_COLOR, type Color, type Face } from '../cube/colors'
+import { colorHex, faceColorName, useScheme } from '../cube/scheme'
+import { Icon } from '../ui/Icon'
+import { classifyStickers, defaultSquare, guessColor, sampleFace, type Detection, type Rgb } from './colorDetection'
+import { FaceProgress } from './FaceProgress'
 import { FrameAdjuster } from './FrameAdjuster'
 import { frameFromFile, frameFromVideo, type Frame } from './frames'
+import { GuideGrid } from './GuideGrid'
+import { HoldGuide } from './HoldGuide'
+import { liveHint } from './liveHint'
+import { MediaBox } from './MediaBox'
 import { scanSteps } from './scanOrder'
 import { useCamera } from './useCamera'
 import { useLiveReadout } from './useLiveReadout'
 
-type Capture = { samples: Rgb[]; thumbnail: string }
+type Capture = { samples: Rgb[]; reading: Color[]; frame: Frame }
 
 type ScannerProps = {
   onComplete: (detection: Detection) => void
@@ -16,21 +22,37 @@ type ScannerProps = {
 }
 
 export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
+  useScheme()
   const [stepIndex, setStepIndex] = useState(0)
   const [captures, setCaptures] = useState<Partial<Record<Face, Capture>>>({})
   const [frame, setFrame] = useState<Frame>()
   const [uploadError, setUploadError] = useState<string>()
-  const [videoSize, setVideoSize] = useState({ width: 1, height: 1 })
+  const [videoSize, setVideoSize] = useState({ width: 1280, height: 1280 })
   const [autoCapture, setAutoCapture] = useState(true)
-  const [justCaptured, setJustCaptured] = useState<Face>()
+  /** The latest capture, replayed as a short flash over the viewfinder. */
+  const [flash, setFlash] = useState<{ id: number; reading: Color[] }>()
   const fileInput = useRef<HTMLInputElement>(null)
   const camera = useCamera(true)
   const steps = scanSteps()
   const step = steps[stepIndex]
-  const allCaptured = FACES.every((face) => captures[face])
-  const overlay = defaultSquare(videoSize.width, videoSize.height)
+  const captured = captures[step.face]
+  const capturedFaces = new Set(FACES.filter((face) => captures[face]))
+  const allCaptured = capturedFaces.size === FACES.length
+  const live = camera.state === 'live'
 
-  const capture = () => {
+  const saveCapture = (samples: Rgb[], still: Frame) => {
+    const reading = samples.map(guessColor)
+    const next = { ...captures, [step.face]: { samples, reading, frame: still } }
+    setCaptures(next)
+    setFrame(undefined)
+    setFlash((last) => ({ id: (last?.id ?? 0) + 1, reading }))
+    navigator.vibrate?.(15)
+    const later = steps.findIndex((s, i) => i > stepIndex && !next[s.face])
+    const firstMissing = steps.findIndex((s) => !next[s.face])
+    setStepIndex(later !== -1 ? later : firstMissing !== -1 ? firstMissing : stepIndex)
+  }
+
+  const takePhoto = () => {
     const video = camera.videoRef.current
     if (!video || video.videoWidth === 0) return
     setFrame(frameFromVideo(video))
@@ -48,100 +70,87 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
     }
   }
 
-  const saveCapture = (samples: Rgb[], thumbnail: string) => {
-    const next = { ...captures, [step.face]: { samples, thumbnail } }
-    setCaptures(next)
-    setFrame(undefined)
-    const remaining = steps.findIndex((s, i) => i > stepIndex && !next[s.face])
-    const firstMissing = steps.findIndex((s) => !next[s.face])
-    setStepIndex(remaining !== -1 ? remaining : firstMissing !== -1 ? firstMissing : stepIndex)
-  }
-
-  const confirm = (samples: Rgb[]) => {
-    if (!frame) return
-    saveCapture(samples, frame.url)
-    setJustCaptured(undefined)
+  const retake = () => {
+    setFlash(undefined)
+    setCaptures((current) => ({ ...current, [step.face]: undefined }))
   }
 
   /** Auto-capture: the face has read steadily and its centre is the colour this step expects. */
   const captureIfExpected = (guesses: Color[]) => {
     const video = camera.videoRef.current
-    if (!autoCapture || frame || captures[step.face] || guesses[4] !== FACE_COLOR[step.face] || !video) return
+    if (!autoCapture || frame || captured || guesses[4] !== FACE_COLOR[step.face] || !video) return
     const still = frameFromVideo(video)
-    saveCapture(sampleFace(still.pixels, defaultSquare(still.width, still.height)), still.url)
-    setJustCaptured(step.face)
+    saveCapture(sampleFace(still.pixels, defaultSquare(still.width, still.height)), still)
   }
 
-  const liveGuesses = useLiveReadout(
-    camera.videoRef,
-    camera.state === 'live' && frame === undefined && !allCaptured,
-    captureIfExpected,
-  )
+  const guesses = useLiveReadout(camera.videoRef, live && !frame && !captured, captureIfExpected)
+  const matched = guesses?.[4] === FACE_COLOR[step.face]
 
   const finish = () => {
-    const samples = FACES.flatMap((face) => captures[face]?.samples ?? [])
-    onComplete(classifyStickers(samples))
+    onComplete(classifyStickers(FACES.flatMap((face) => captures[face]?.samples ?? [])))
   }
 
+  const openFilePicker = () => fileInput.current?.click()
+
   return (
-    <section className="scanner">
-      <ol className="scan-steps" aria-label="Faces to photograph">
-        {steps.map((s, i) => {
-          const done = captures[s.face]
-          return (
-            <li key={s.face}>
-              <button
-                type="button"
-                className={['scan-chip', i === stepIndex ? 'scan-chip--current' : '', done ? 'scan-chip--done' : ''].join(' ')}
-                onClick={() => {
-                  setFrame(undefined)
-                  setStepIndex(i)
-                }}
-                aria-label={`${faceColorName(s.face)} face${done ? ', photographed' : ''}`}
-              >
-                {done ? <img src={done.thumbnail} alt="" /> : <span className="chip-swatch" style={{ background: colorHex(FACE_COLOR[s.face]) }} />}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+    <section className="scan" aria-label="Scan your cube">
+      <input ref={fileInput} type="file" accept="image/*" hidden onChange={(event) => void upload(event)} />
 
-      <div className="step-card">
-        <p className="step-count">
-          Photo {stepIndex + 1} of 6: the {FACE_NAME[step.face]} ({faceColorName(step.face)}) face
+      <header className="scan__bar">
+        <button type="button" className="icon-btn" aria-label="Close the scanner" onClick={onCancel}>
+          <Icon name="close" />
+        </button>
+        <p className="num">
+          {capturedFaces.size} of 6 faces
         </p>
-        <p>{step.instruction}</p>
-      </div>
+        <button type="button" className="icon-btn" aria-label="Upload a photo instead" onClick={openFilePicker}>
+          <Icon name="upload" />
+        </button>
+      </header>
 
-      {camera.state !== 'unavailable' && (
-        <div className="frame frame--live" hidden={frame !== undefined}>
-          <video
-            ref={camera.videoRef}
-            playsInline
-            muted
-            aria-label="Camera preview"
-            onLoadedMetadata={(event) =>
-              setVideoSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })
-            }
-          />
-          <div
-            className="grid-overlay"
-            style={{
-              left: `${(overlay.x / videoSize.width) * 100}%`,
-              top: `${(overlay.y / videoSize.height) * 100}%`,
-              width: `${(overlay.size / videoSize.width) * 100}%`,
-              height: `${(overlay.size / videoSize.height) * 100}%`,
-            }}
-            aria-hidden="true"
-          >
-            {Array.from({ length: 9 }, (_, i) => (
-              <span key={i} className="grid-cell">
-                {liveGuesses && <span className="grid-dot" style={{ background: colorHex(liveGuesses[i]) }} />}
-              </span>
+      {/* The video stays mounted so the camera keeps running while a photo is lined up. */}
+      <div className="scan__view" hidden={frame !== undefined}>
+        {camera.state === 'unavailable' ? (
+          <div className="scan__no-camera">
+            <p>{camera.error}</p>
+            <button type="button" className="btn btn--large" onClick={openFilePicker}>
+              <Icon name="upload" />
+              Upload the {faceColorName(step.face)} face
+            </button>
+          </div>
+        ) : (
+          <MediaBox media={videoSize} mode="fill">
+            <video
+              ref={camera.videoRef}
+              playsInline
+              muted
+              aria-label="Camera preview"
+              data-live={live || undefined}
+              onLoadedMetadata={(event) =>
+                setVideoSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })
+              }
+            />
+            <GuideGrid
+              square={defaultSquare(videoSize.width, videoSize.height)}
+              media={videoSize}
+              guesses={captured ? captured.reading : guesses}
+              matched={matched || captured !== undefined}
+            />
+          </MediaBox>
+        )}
+        {flash && (
+          <div key={flash.id} className="scan__flash" aria-hidden="true">
+            {flash.reading.map((color, i) => (
+              <i key={i} style={{ background: colorHex(color) }} />
             ))}
           </div>
-        </div>
-      )}
+        )}
+        {live && (
+          <p className="scan__hint" role="status">
+            {captured ? `${faceColorName(step.face)} face captured` : liveHint(guesses, step.face, capturedFaces)}
+          </p>
+        )}
+      </div>
 
       {frame ? (
         <FrameAdjuster
@@ -149,43 +158,55 @@ export const Scanner = ({ onComplete, onCancel }: ScannerProps) => {
           frame={frame}
           face={step.face}
           initialSquare={defaultSquare(frame.width, frame.height)}
-          onConfirm={confirm}
+          onConfirm={(samples) => saveCapture(samples, frame)}
           onRetake={() => setFrame(undefined)}
         />
       ) : (
-        <>
-          {camera.state === 'live' && (
-            <label className="auto-capture">
-              <input type="checkbox" checked={autoCapture} onChange={(event) => setAutoCapture(event.target.checked)} />
-              Capture automatically when the face is steady
-            </label>
-          )}
-          {justCaptured && (
-            <p className="captured" role="status">
-              Got the {faceColorName(justCaptured)} face{allCaptured ? '. All six done!' : '. Now the next one.'}
+        <div className="scan__panel">
+          <div key={step.face} className="scan__instruction">
+            <HoldGuide face={step.face} />
+            <div>
+              <h1>{allCaptured ? 'All six faces captured' : `Show the ${faceColorName(step.face)} face`}</h1>
+              <p>{allCaptured ? 'Check the colours next, or tap a face to retake it.' : step.instruction}</p>
+            </div>
+          </div>
+          <FaceProgress
+            steps={steps}
+            current={step.face}
+            readings={Object.fromEntries(FACES.map((face) => [face, captures[face]?.reading]))}
+            onSelect={(face) => setStepIndex(steps.findIndex((s) => s.face === face))}
+          />
+          {uploadError && (
+            <p className="notice" role="alert">
+              {uploadError}
             </p>
           )}
-          {camera.error && <p className="warning">{camera.error}</p>}
-          {uploadError && <p className="warning">{uploadError}</p>}
-          <div className="actions">
-            <button type="button" onClick={onCancel}>Back</button>
-            <button type="button" onClick={() => fileInput.current?.click()}>Upload photo</button>
-            {camera.state === 'live' && (
-              <button type="button" className="primary" onClick={capture}>
-                Take photo
+          <div className="scan__actions">
+            {captured ? (
+              <button type="button" className="btn btn--large" onClick={retake}>
+                Retake {faceColorName(step.face)}
               </button>
+            ) : (
+              live && (
+                <button type="button" className="btn btn--large" onClick={takePhoto}>
+                  Take photo
+                </button>
+              )
             )}
             {allCaptured && (
-              <button type="button" className="primary" onClick={finish}>
-                Read colours →
+              <button type="button" className="btn btn--primary btn--large" onClick={finish}>
+                Check colours
               </button>
             )}
           </div>
-          <input ref={fileInput} type="file" accept="image/*" hidden onChange={upload} />
-          <p className="hint">
-            Fill the grid with the face, in even light without strong glare. You can tap a face above to retake it.
-          </p>
-        </>
+          {live && (
+            <label className="switch">
+              <input type="checkbox" role="switch" checked={autoCapture} onChange={(event) => setAutoCapture(event.target.checked)} />
+              Capture by itself when steady
+            </label>
+          )}
+          <p className="scan__tip">Even light works best. Tilt the cube a little if a sticker shows glare.</p>
+        </div>
       )}
     </section>
   )

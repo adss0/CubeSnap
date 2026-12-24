@@ -1,7 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import { App } from './App.tsx'
+import './styles/base.css'
+import './styles/ui.css'
+import './styles/shell.css'
+import './styles/solve.css'
+import './styles/scan.css'
+import './styles/learn.css'
+import './styles/pages.css'
+import { App } from './shell/App.tsx'
+import { listenForInstallPrompt } from './shell/install.ts'
+
+listenForInstallPrompt()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

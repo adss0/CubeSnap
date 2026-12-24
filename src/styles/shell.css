@@ -1,0 +1,242 @@
+.shell {
+  min-height: 100dvh;
+  padding-left: calc(var(--nav-w) + var(--safe-l));
+  padding-right: var(--safe-r);
+  padding-bottom: var(--nav-h);
+}
+
+.nav {
+  position: fixed;
+  z-index: 20;
+  background: var(--bg);
+  transition: opacity var(--medium);
+}
+
+.nav__brand {
+  display: grid;
+  place-items: center;
+  height: 84px;
+}
+
+.nav a.nav__link {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  transition:
+    color var(--fast),
+    background-color var(--fast);
+}
+
+.nav__link svg {
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.nav__link:active svg {
+  transform: scale(0.9);
+}
+
+.nav a.nav__link[aria-current='page'] {
+  color: var(--text);
+}
+
+.nav__link::before {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition:
+    opacity var(--fast),
+    transform var(--medium) var(--ease-out);
+}
+
+.nav__link[aria-current='page']::before {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .nav a.nav__link:hover {
+    color: var(--text);
+  }
+}
+
+@media (min-width: 768px) {
+  .nav {
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    width: calc(var(--nav-w) + var(--safe-l));
+    padding-left: var(--safe-l);
+    padding-bottom: 16px;
+    border-right: 1px solid var(--line);
+  }
+
+  .nav__links {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav__links li:last-child {
+    margin-top: auto;
+  }
+
+  .nav a.nav__link {
+    height: 64px;
+  }
+
+  .nav__link::before {
+    left: 0;
+    top: 20px;
+    bottom: 20px;
+    width: 2px;
+    transform: scaleY(0.3);
+  }
+}
+
+@media (max-width: 767px) {
+  .nav {
+    inset: auto 0 0 0;
+    padding: 0 calc(4px + var(--safe-r)) var(--safe-b) calc(4px + var(--safe-l));
+    border-top: 1px solid var(--line);
+  }
+
+  .nav__brand {
+    display: none;
+  }
+
+  .nav__links {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  /* Settings moves into the page header on phones. */
+  .nav__links li:last-child {
+    display: none;
+  }
+
+  .nav a.nav__link {
+    height: 60px;
+  }
+
+  .nav__link::before {
+    top: -1px;
+    left: 34%;
+    right: 34%;
+    height: 2px;
+    transform: scaleX(0.3);
+  }
+
+  .shell--immersive {
+    --nav-h: 0px;
+  }
+
+  .shell--immersive .nav {
+    display: none;
+  }
+}
+
+/* A phone on its side: every link has to fit without scrolling. */
+@media (min-width: 768px) and (max-height: 520px) {
+  .nav {
+    padding-bottom: 0;
+  }
+
+  .nav__brand {
+    display: none;
+  }
+
+  .nav__links {
+    gap: 0;
+  }
+
+  .nav__links li {
+    flex: 1;
+    max-height: 64px;
+  }
+
+  .nav a.nav__link {
+    height: 100%;
+  }
+}
+
+/* While the timer runs, only the clock matters. */
+.shell--quiet .nav {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(20px, 3.4vw, 44px) var(--gutter) 56px;
+  padding-top: calc(clamp(20px, 3.4vw, 44px) + var(--safe-t));
+  animation: rise var(--slow) var(--ease-out);
+}
+
+.page.page--fixed {
+  max-width: none;
+  padding: 0;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-bottom: 28px;
+}
+
+.page-head h1 {
+  font-size: 1.625rem;
+}
+
+.page-head__sub {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.page-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Lines the icons up with the page edge rather than their hit areas. */
+.page-head__actions .icon-btn:last-child {
+  margin-right: -12px;
+}
+
+.only-phone {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-bottom: 32px;
+  }
+
+  .page-head {
+    margin-bottom: 20px;
+  }
+
+  .page-head h1 {
+    font-size: 1.5rem;
+  }
+
+  .only-phone {
+    display: inline-grid;
+  }
+
+  .not-phone {
+    display: none !important;
+  }
+}

@@ -6,12 +6,59 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#111317" />
-    <meta name="description" content="Photograph your Rubik's cube and solve it step by step." />
+    <meta name="theme-color" content="#101114" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="CubeSnap" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CubeSnap" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Scan your Rubik's cube, solve it step by step, learn the method and time your solves." />
     <title>CubeSnap</title>
+    <style>
+      /* Shown until the app has loaded. Inline, so it appears with the first paint. */
+      body {
+        margin: 0;
+        background: #101114;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        grid-template-columns: repeat(3, 16px);
+        grid-auto-rows: 16px;
+        gap: 4px;
+      }
+      .boot i {
+        border-radius: 4px;
+        background: #f3f3f0;
+        animation: boot 1.35s ease-in-out infinite;
+        animation-delay: calc(var(--i) * 90ms);
+      }
+      .boot i:nth-child(3) {
+        background: #c5f36a;
+      }
+      @keyframes boot {
+        0%,
+        60%,
+        100% {
+          opacity: 0.2;
+        }
+        25% {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading CubeSnap">
+        <i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i>
+        <i style="--i: 3"></i><i style="--i: 4"></i><i style="--i: 5"></i>
+        <i style="--i: 6"></i><i style="--i: 7"></i><i style="--i: 8"></i>
+      </div>
+    </div>
+    <noscript>CubeSnap needs JavaScript to read and solve your cube.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

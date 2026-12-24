@@ -17,9 +17,16 @@ export type Segment = {
 }
 
 export const SOLVE_MODE_LABEL: Record<SolveMode, string> = {
-  fast: 'Fast (~20 moves)',
-  beginner: 'Beginner (layer by layer)',
+  fast: 'Fast',
+  beginner: 'Beginner',
 }
+
+export const SOLVE_MODE_DETAIL: Record<SolveMode, string> = {
+  fast: 'About 20 moves. The shortest route the solver finds.',
+  beginner: 'About 150 moves, layer by layer, with every stage explained.',
+}
+
+export const SOLVE_MODE_OPTIONS = (['fast', 'beginner'] as const).map((value) => ({ value, label: SOLVE_MODE_LABEL[value] }))
 
 /** Solves a validated facelet string in the chosen mode. An empty list means it is already solved. */
 export const solve = async (facelets: string, mode: SolveMode): Promise<Segment[]> => {

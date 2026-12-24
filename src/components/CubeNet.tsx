@@ -27,7 +27,7 @@ type CubeNetProps = {
 }
 
 export const CubeNet = ({ colors, onStickerClick, highlightFace, uncertain }: CubeNetProps) => (
-  <div className="cube-net" role="group" aria-label="Unfolded cube">
+  <div className={onStickerClick ? 'cube-net cube-net--editable' : 'cube-net'} role="group" aria-label="Unfolded cube">
     {FACES.map((face, faceIndex) => {
       const [column, row] = NET_POSITION[face]
       const offset = faceIndex * STICKERS_PER_FACE
