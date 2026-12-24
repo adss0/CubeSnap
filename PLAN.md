@@ -95,6 +95,7 @@
 - [x] Accessibility: colour-blind sticker labels (W/Y/R/O/G/B), keyboard stepping that leaves focused buttons alone, visible focus rings, reduced motion
 - [x] Trim the 3D chunk from about 250 KB to about 138 KB gzipped: drop drei and @react-three/fiber for plain three.js with its own OrbitControls and RoundedBoxGeometry; fall back to the 2D net if WebGL or the chunk fails
 - [x] GitHub Actions (`.github/workflows/ci.yml`): lint, test, build, then deploy `main` to GitHub Pages
+- [x] Windows desktop install (`npm run install:desktop`): a local copy with desktop and Start menu shortcuts
 - [ ] Turn on Pages for the repo (Settings → Pages → Source: GitHub Actions), then install from the Pages URL on a phone
 
 **Done when:** it is installable on a phone from the Pages URL and works offline.

@@ -22,6 +22,14 @@ npm run preview  # serve the build (the service worker only runs here, not in de
 
 Every push to `main` is linted, tested, built and deployed to GitHub Pages by `.github/workflows/ci.yml`. Pages has to be switched on once in the repository settings (Source: GitHub Actions).
 
+### Install it on a Windows desktop
+
+```bash
+npm run install:desktop
+```
+
+This builds the app, copies it to `%LOCALAPPDATA%\Programs\CubeSnap` and adds CubeSnap shortcuts to the desktop and Start menu. It opens in its own Chrome or Edge window, and needs Node.js installed. Run it again to update.
+
 ## How to hold the cube
 
 Hold the cube with the **white centre on top** and the **green centre facing you**. Every face and every move is described relative to that hold.
