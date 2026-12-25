@@ -8,6 +8,7 @@ import { Scanner } from '../scan/Scanner'
 import { SettingsPage } from '../settings/SettingsPage'
 import { SolvePage } from '../solve/SolvePage'
 import { useCubeSession, type CubeSession } from '../solve/useCubeSession'
+import { TrainerRoute } from '../trainer/TrainerRoute'
 import { navigate, useRoute, type Route } from './router'
 import { Shell } from './Shell'
 
@@ -31,6 +32,8 @@ const PageFor = ({ route, session }: { route: Route; session: CubeSession }) => 
       const lesson = LESSONS.find(({ id }) => id === route.param)
       return lesson ? <LessonPage key={lesson.id} lesson={lesson} /> : <LearnPage />
     }
+    case 'trainer':
+      return <TrainerRoute param={route.param} />
     case 'timer':
       return (
         <TimerPage

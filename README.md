@@ -2,12 +2,16 @@
 
 Photograph a scrambled 3x3 Rubik's cube and CubeSnap tells you, step by step, how to solve it.
 
+**Try it: [adss0.github.io/CubeSnap](https://adss0.github.io/CubeSnap/)**
+
 - **Fast mode:** an optimal-ish solve in about 20 moves (Kociemba two-phase).
 - **Beginner mode:** the layer-by-layer method, with each stage explained.
 - **Scan with the camera:** six guided photos (or uploads), read automatically, with a tap-to-fix review.
 - **Animated 3D cube** that turns the layer for each step, plus a 2D net view.
 - **Lessons** that teach the beginner method one layer at a time, each with a moving demo.
-- **Practice timer** with random-state scrambles, plus statistics: best, averages of 5 and 12, trend, spread and history.
+- **Algorithm trainer** for a two-look last layer: 16 cases with demos, timed practice, and more of the ones you find slow.
+- **Practice timer** with random-state scrambles, plus statistics: best, averages of 5 and 12, trend, spread and history. Optional 15-second inspection, +2 and DNF penalties, and separate sessions.
+- **Backup and restore** to a file, to keep your data safe or move it to another device.
 - **Custom colours** for cubes that don't use the standard sticker colours.
 - Runs entirely in your browser: free, private and works offline (installable PWA).
 
@@ -21,7 +25,7 @@ npm run build    # type-check + production build
 npm run preview  # serve the build (the service worker only runs here, not in dev)
 ```
 
-Every push to `main` is linted, tested, built and deployed to GitHub Pages by `.github/workflows/ci.yml`. Pages has to be switched on once in the repository settings (Source: GitHub Actions).
+Every push to `main` is linted, tested, built and deployed to GitHub Pages by `.github/workflows/ci.yml`.
 
 ### Install it on a Windows desktop
 
@@ -53,5 +57,6 @@ All of it is free and open source, and there is no backend.
 | 5 | PWA/offline, accessibility, CI and deploy to GitHub Pages | ✅ Done |
 | 6 | Stretch: live auto-capture, custom colour schemes, practice timer | ✅ Done |
 | 7 | Redesign: new look, home page, lessons, statistics, install prompt | ✅ Done |
+| 8 | Training tools: algorithm trainer, competition timer rules, sessions, backup | ✅ Done |
 
 The full plan, with tasks, done criteria and design notes, is in **[PLAN.md](PLAN.md)**.

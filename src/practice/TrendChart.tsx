@@ -1,27 +1,33 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { axisTicks } from './axis'
-import { formatTime, rollingAverage, type SolveTime } from './stats'
+import { formatSolve, formatTime, resultOf, rollingAverage, type SolveTime } from './stats'
 import { useWidth } from './useWidth'
 
 const MARGIN = { top: 12, right: 12, bottom: 24, left: 46 }
 
 type TrendChartProps = { times: readonly SolveTime[]; height: number }
 
-/** Each solve as a dot, with the average of 5 as the line that shows where things are heading. */
+/**
+ * Each solve as a dot, with the average of 5 as the line that shows where things
+ * are heading. DNFs keep their place but have no dot, and break the line where
+ * the average is a DNF too. Needs at least one finished solve.
+ */
 export const TrendChart = ({ times, height }: TrendChartProps) => {
   const [host, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number>()
   const averages = rollingAverage(times, 5)
-  const values = times.map((t) => t.ms)
+  const results = times.map(resultOf)
+  const values = results.filter(Number.isFinite)
   const { ticks, min, max } = axisTicks(Math.min(...values), Math.max(...values))
 
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
   const innerHeight = height - MARGIN.top - MARGIN.bottom
   const x = (i: number) => MARGIN.left + (times.length === 1 ? innerWidth / 2 : (i / (times.length - 1)) * innerWidth)
   const y = (ms: number) => MARGIN.top + innerHeight * (1 - (ms - min) / (max - min))
+  const hasPoint = (ms: number | undefined): ms is number => ms !== undefined && Number.isFinite(ms)
   const line = averages
-    .flatMap((ms, i) => (ms === undefined ? [] : [`${x(i).toFixed(1)},${y(ms).toFixed(1)}`]))
-    .join(' L')
+    .map((ms, i) => (hasPoint(ms) ? `${hasPoint(averages[i - 1]) ? 'L' : 'M'}${x(i).toFixed(1)},${y(ms).toFixed(1)}` : ''))
+    .join('')
   const lastAverage = averages.at(-1)
   const dotRadius = times.length > 120 ? 1.75 : times.length > 50 ? 2.5 : 3.5
 
@@ -49,7 +55,7 @@ export const TrendChart = ({ times, height }: TrendChartProps) => {
           height={height}
           tabIndex={0}
           role="img"
-          aria-label={`Times for ${times.length} solves. Best ${formatTime(Math.min(...values))}, latest ${formatTime(values.at(-1))}. Use the arrow keys to read each one.`}
+          aria-label={`Times for ${times.length} solves. Best ${formatTime(Math.min(...values))}, latest ${formatTime(results.at(-1))}. Use the arrow keys to read each one.`}
           onPointerMove={pointAt}
           onPointerDown={pointAt}
           onPointerLeave={() => setActive(undefined)}
@@ -76,12 +82,13 @@ export const TrendChart = ({ times, height }: TrendChartProps) => {
             <line className="chart__cursor" x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={MARGIN.top + innerHeight} />
           )}
           <g className="chart__dots">
-            {times.map((time, i) => (
-              <circle key={time.at} cx={x(i)} cy={y(time.ms)} r={i === active ? 5 : dotRadius} />
-            ))}
+            {times.map(
+              (time, i) =>
+                hasPoint(results[i]) && <circle key={time.at} cx={x(i)} cy={y(results[i])} r={i === active ? 5 : dotRadius} />,
+            )}
           </g>
-          {line && <path className="chart__line" d={`M${line}`} pathLength={1} />}
-          {lastAverage !== undefined && (
+          {line && <path className="chart__line" d={line} pathLength={1} />}
+          {hasPoint(lastAverage) && (
             <circle className="chart__end" cx={x(times.length - 1)} cy={y(lastAverage)} r="4.5" />
           )}
         </svg>
@@ -90,9 +97,9 @@ export const TrendChart = ({ times, height }: TrendChartProps) => {
         <div
           className="chart__tip"
           role="status"
-          style={{ left: Math.min(Math.max(x(active), 76), width - 76), top: Math.max(0, y(activeTime.ms) - 14) }}
+          style={{ left: Math.min(Math.max(x(active), 76), width - 76), top: Math.max(0, y(Math.min(resultOf(activeTime), max)) - 14) }}
         >
-          <strong>{formatTime(activeTime.ms)}</strong>
+          <strong>{formatSolve(activeTime)}</strong>
           {activeAverage !== undefined && <span>Average of 5: {formatTime(activeAverage)}</span>}
           <span>{new Date(activeTime.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
         </div>

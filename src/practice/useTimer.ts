@@ -1,65 +1,111 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatTime } from './stats'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { inspectionCue, inspectionLabel, inspectionPenalty, type InspectionCue } from './inspection'
+import { formatTime, type Penalty } from './stats'
 
-export type TimerPhase = 'idle' | 'holding' | 'ready' | 'running'
+export type TimerPhase = 'idle' | 'inspecting' | 'holding' | 'ready' | 'running'
 
 /** How long to hold before releasing starts the timer, so a stray tap does not start it. */
 const HOLD_MS = 300
 
+type TimerOptions = {
+  onStop: (ms: number, penalty?: Penalty) => void
+  /** What the clock shows between solves. */
+  resting: string
+  /** Count down 15 seconds of inspection before each solve. */
+  inspection?: boolean
+}
+
 /**
- * Hold-and-release timing. The running digits are written straight to the
- * element, so nothing re-renders while the clock runs. The result comes from
- * the press itself, not from the last frame drawn.
+ * Hold-and-release timing, with optional inspection first. Changing digits are
+ * written straight to the element, so nothing re-renders while the clock runs.
+ * The result comes from the press itself, not from the last frame drawn.
  */
-export const useTimer = (onStop: (ms: number) => void) => {
-  /** Attach this to the element that shows the digits. */
+export const useTimer = ({ onStop, resting, inspection = false }: TimerOptions) => {
+  /** Attach this to an empty element. It shows the digits. */
   const display = useRef<HTMLSpanElement>(null)
   const [phase, setPhase] = useState<TimerPhase>('idle')
-  const [lastMs, setLastMs] = useState<number>()
+  const [cue, setCue] = useState<InspectionCue>('calm')
   const startedAt = useRef(0)
+  const inspectedAt = useRef<number>(undefined)
+  const penalty = useRef<Penalty>(undefined)
   const holdTimer = useRef<number>(undefined)
 
   useEffect(() => () => clearTimeout(holdTimer.current), [])
 
+  useLayoutEffect(() => {
+    if (phase === 'idle' && display.current) display.current.textContent = resting
+  }, [phase, resting])
+
   useEffect(() => {
-    if (phase !== 'running') return
+    if (phase === 'idle') return
     let frame = 0
     const draw = () => {
-      if (display.current) display.current.textContent = formatTime(performance.now() - startedAt.current)
+      const now = performance.now()
+      if (display.current) {
+        if (phase === 'running') display.current.textContent = formatTime(now - startedAt.current)
+        else if (inspectedAt.current !== undefined) {
+          display.current.textContent = inspectionLabel(now - inspectedAt.current)
+          setCue(inspectionCue(now - inspectedAt.current))
+        }
+      }
       frame = requestAnimationFrame(draw)
     }
     draw()
     return () => cancelAnimationFrame(frame)
   }, [phase])
 
+  useEffect(() => {
+    if (cue !== 'calm') navigator.vibrate?.(cue === 'late' ? [60, 60, 60] : 40)
+  }, [cue])
+
+  /** Where an unfinished hold goes back to. */
+  const settle = useCallback(() => setPhase(inspectedAt.current === undefined ? 'idle' : 'inspecting'), [])
+
   const press = useCallback(() => {
     if (phase === 'running') {
-      const ms = performance.now() - startedAt.current
-      if (display.current) display.current.textContent = formatTime(ms)
-      setLastMs(ms)
       setPhase('idle')
-      onStop(ms)
+      onStop(performance.now() - startedAt.current, penalty.current)
       return
     }
-    if (phase !== 'idle') return
+    if (phase === 'idle' && inspection) {
+      inspectedAt.current = performance.now()
+      setPhase('inspecting')
+      return
+    }
+    if (phase !== 'idle' && phase !== 'inspecting') return
     setPhase('holding')
     holdTimer.current = window.setTimeout(() => setPhase('ready'), HOLD_MS)
-  }, [onStop, phase])
+  }, [inspection, onStop, phase])
 
   const release = useCallback(() => {
     clearTimeout(holdTimer.current)
     if (phase === 'ready') {
-      startedAt.current = performance.now()
+      const now = performance.now()
+      penalty.current = inspectedAt.current === undefined ? undefined : inspectionPenalty(now - inspectedAt.current)
+      inspectedAt.current = undefined
+      startedAt.current = now
+      setCue('calm')
       setPhase('running')
     } else if (phase === 'holding') {
-      setPhase('idle')
+      settle()
     }
-  }, [phase])
+  }, [phase, settle])
 
+  /** The hold was interrupted, e.g. the window lost focus. */
   const cancel = useCallback(() => {
     clearTimeout(holdTimer.current)
-    setPhase((current) => (current === 'running' ? current : 'idle'))
-  }, [])
+    if (phase === 'holding' || phase === 'ready') settle()
+  }, [phase, settle])
 
-  return { display, phase, lastMs, press, release, cancel }
+  const stopInspection = useCallback(() => {
+    if (phase === 'running') return
+    clearTimeout(holdTimer.current)
+    inspectedAt.current = undefined
+    setCue('calm')
+    setPhase('idle')
+  }, [phase])
+
+  return { display, phase, cue, press, release, cancel, stopInspection }
 }
+
+export type Timer = ReturnType<typeof useTimer>

@@ -9,7 +9,7 @@ export type SavedSession = {
   solution?: SavedSolution
 }
 
-const KEY = 'cubesnap:session:v1'
+export const SESSION_KEY = 'cubesnap:session:v1'
 
 const isColorList = (value: unknown): value is Color[] =>
   Array.isArray(value) && value.length === STICKER_COUNT && value.every((c) => (COLORS as readonly unknown[]).includes(c))
@@ -29,14 +29,17 @@ const isSolution = (value: unknown): value is SavedSolution => {
   )
 }
 
+/** The usable parts of a saved or imported session. */
+export const parseSession = (value: unknown): SavedSession | undefined => {
+  const data = value as Partial<SavedSession> | null
+  if (!isColorList(data?.colors) || !isMode(data.mode)) return undefined
+  return { colors: data.colors, mode: data.mode, solution: isSolution(data.solution) ? data.solution : undefined }
+}
+
 /** The last cube and solution step, so a reload or an installed app picks up where you left off. */
 export const loadSession = (): SavedSession | undefined => {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return undefined
-    const data = JSON.parse(raw) as Partial<SavedSession>
-    if (!isColorList(data.colors) || !isMode(data.mode)) return undefined
-    return { colors: data.colors, mode: data.mode, solution: isSolution(data.solution) ? data.solution : undefined }
+    return parseSession(JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'))
   } catch {
     return undefined
   }
@@ -44,7 +47,7 @@ export const loadSession = (): SavedSession | undefined => {
 
 export const saveSession = (session: SavedSession) => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(session))
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   } catch {
     // Private mode or full storage: the app still works, it just won't remember.
   }

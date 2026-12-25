@@ -18,10 +18,14 @@ const TITLE: Record<Page, string> = {
   solve: 'Solve · CubeSnap',
   scan: 'Scan · CubeSnap',
   learn: 'Learn · CubeSnap',
+  trainer: 'Algorithms · CubeSnap',
   timer: 'Timer · CubeSnap',
   stats: 'Stats · CubeSnap',
   settings: 'Settings · CubeSnap',
 }
+
+/** Pages without a link of their own light up the one they belong to. */
+const PARENT: Partial<Record<Page, Page>> = { scan: 'solve', trainer: 'learn' }
 
 type ShellProps = { route: Route; children: ReactNode }
 
@@ -30,7 +34,7 @@ export const Shell = ({ route, children }: ShellProps) => {
   const quiet = useQuiet()
   const key = `${route.page}/${route.param ?? ''}`
   const shownKey = useRef(key)
-  const activePage: Page = route.page === 'scan' ? 'solve' : route.page
+  const activePage: Page = PARENT[route.page] ?? route.page
 
   // A new page starts at the top, and screen readers and the Tab key start from its content.
   useEffect(() => {

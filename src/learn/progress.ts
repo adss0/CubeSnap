@@ -1,12 +1,15 @@
 import { createStore } from '../ui/createStore'
 import { LESSONS } from './lessons'
 
-const KEY = 'cubesnap:lessons:v1'
+export const LESSONS_KEY = 'cubesnap:lessons:v1'
+
+/** Keeps the lessons that exist from saved or imported data. */
+export const parseLessons = (data: unknown): string[] =>
+  Array.isArray(data) ? LESSONS.map((lesson) => lesson.id).filter((id) => data.includes(id)) : []
 
 const load = (): ReadonlySet<string> => {
   try {
-    const data: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return new Set(Array.isArray(data) ? data.filter((id) => LESSONS.some((lesson) => lesson.id === id)) : [])
+    return new Set(parseLessons(JSON.parse(localStorage.getItem(LESSONS_KEY) ?? '[]')))
   } catch {
     return new Set()
   }
@@ -19,7 +22,7 @@ export const useFinishedLessons = store.useValue
 export const finishLesson = (id: string) => {
   store.set(new Set([...store.get(), id]))
   try {
-    localStorage.setItem(KEY, JSON.stringify([...store.get()]))
+    localStorage.setItem(LESSONS_KEY, JSON.stringify([...store.get()]))
   } catch {
     // Storage unavailable: progress lasts for this visit only.
   }

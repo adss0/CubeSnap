@@ -96,7 +96,8 @@
 - [x] Trim the 3D chunk from about 250 KB to about 138 KB gzipped: drop drei and @react-three/fiber for plain three.js with its own OrbitControls and RoundedBoxGeometry; fall back to the 2D net if WebGL or the chunk fails
 - [x] GitHub Actions (`.github/workflows/ci.yml`): lint, test, build, then deploy `main` to GitHub Pages
 - [x] Windows desktop install (`npm run install:desktop`): a local copy with desktop and Start menu shortcuts
-- [ ] Turn on Pages for the repo (Settings → Pages → Source: GitHub Actions), then install from the Pages URL on a phone
+- [x] Turn on Pages for the repo: live at https://adss0.github.io/CubeSnap/
+- [ ] Install it from the Pages URL on a phone
 
 **Done when:** it is installable on a phone from the Pages URL and works offline.
 
@@ -117,6 +118,15 @@
 - [ ] Try the scanner on a real cube with a real camera
 
 **Done when:** every feature works in the new design on phone and desktop.
+
+### Phase 8: Training tools ✅
+- [x] Timer: optional 15-second inspection with calls at 8 and 12 seconds, +2 and DNF penalties that count in every average, and editing of any past solve
+- [x] Sessions, each with its own times and averages; old times stay in the main one
+- [x] Backup and restore: one file with the cube, colours, times, sessions, lessons and practice. Restoring adds history without doubling it, and saves everything or nothing
+- [x] Algorithm trainer (`src/trainer`): 16 two-look last-layer cases, held with yellow on top. Every algorithm uses face turns only and is checked against the solver's model
+- [x] Timed practice of one case or a chosen mix, in random colours and from random sides, with slow and new cases coming up more often
+
+**Done when:** practice, times and backups survive a move to another device.
 
 **Later ideas (not planned yet):** 2x2 support, detecting the cube without the guide overlay (OpenCV.js), scanning two faces per photo.
 
@@ -140,8 +150,10 @@ src/
   solve/           # editor, solution view, playback controls
   scan/            # camera, photo upload, CIELAB colour reading
   learn/           # lessons, demos and progress
+  trainer/         # last-layer algorithms and timed practice
   practice/        # timer, scrambles, statistics and charts
-  settings/        # cube colours, install
+  backup/          # save and restore everything to a file
+  settings/        # cube colours, backup, install
   components/      # cube views shared by the pages (3D scene, net, palette)
   ui/              # small shared pieces (icons, toasts, dialog)
   styles/          # design tokens and page styles

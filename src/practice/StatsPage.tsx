@@ -6,7 +6,9 @@ import { Segmented } from '../ui/Segmented'
 import { ActivityGrid } from './ActivityGrid'
 import { DistributionChart } from './DistributionChart'
 import { EmptyTimes } from './EmptyTimes'
-import { averageOf, bestTime, formatTime, meanTime } from './stats'
+import { SessionPicker } from './SessionPicker'
+import { SolveDialog } from './SolveDialog'
+import { averageOf, bestTime, formatSolve, formatTime, meanTime, resultOf } from './stats'
 import { clearTimes, removeTime, useTimes } from './times'
 import { TrendChart } from './TrendChart'
 
@@ -23,14 +25,18 @@ export const StatsPage = () => {
   const [range, setRange] = useState<Range>('100')
   const [shown, setShown] = useState(HISTORY_PAGE)
   const [confirming, setConfirming] = useState(false)
+  const [openAt, setOpenAt] = useState<number>()
+  const open = times.find((time) => time.at === openAt)
   const best = bestTime(times)
   const inRange = range === 'all' ? times : times.slice(-Number(range))
+  const hasFinished = bestTime(inRange) !== undefined
 
   if (times.length === 0) {
     return (
       <div className="page">
         <header className="page-head">
           <h1>Statistics</h1>
+          <SessionPicker />
         </header>
         <EmptyTimes />
       </div>
@@ -41,10 +47,13 @@ export const StatsPage = () => {
     <div className="page stats-page">
       <header className="page-head">
         <h1>Statistics</h1>
-        <a className="btn" href={pathTo('timer')}>
-          <Icon name="timer" />
-          Timer
-        </a>
+        <div className="page-head__actions">
+          <SessionPicker />
+          <a className="btn not-phone" href={pathTo('timer')}>
+            <Icon name="timer" />
+            Timer
+          </a>
+        </div>
       </header>
 
       <dl className="stats-page__figures">
@@ -85,14 +94,18 @@ export const StatsPage = () => {
           </div>
           <Segmented label="Solves shown" options={RANGES} value={range} onChange={setRange} />
         </header>
-        <TrendChart key={range} times={inRange} height={300} />
+        {hasFinished ? (
+          <TrendChart key={range} times={inRange} height={300} />
+        ) : (
+          <p className="muted">No finished solves here yet.</p>
+        )}
       </section>
 
       <div className="stats-page__pair">
         <section aria-labelledby="spread-title">
           <h2 id="spread-title">Spread</h2>
           <p className="muted">Solves by time, in seconds</p>
-          <DistributionChart times={inRange} />
+          {hasFinished && <DistributionChart times={inRange} />}
         </section>
         <section aria-labelledby="activity-title">
           <h2 id="activity-title">Activity</h2>
@@ -115,15 +128,15 @@ export const StatsPage = () => {
             .map((time, i) => (
               <li key={time.at}>
                 <span className="history__number">{times.length - i}</span>
-                <span className="history__time">
-                  {formatTime(time.ms)}
-                  {time.ms === best && <em>Best</em>}
-                </span>
+                <button type="button" className="history__time" onClick={() => setOpenAt(time.at)} aria-label={`Edit ${formatSolve(time)}`}>
+                  {formatSolve(time)}
+                  {resultOf(time) === best && <em>Best</em>}
+                </button>
                 <span className="history__scramble">{time.scramble}</span>
                 <time dateTime={new Date(time.at).toISOString()}>
                   {new Date(time.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                 </time>
-                <button type="button" className="icon-btn" aria-label={`Delete ${formatTime(time.ms)}`} onClick={() => removeTime(time)}>
+                <button type="button" className="icon-btn" aria-label={`Delete ${formatSolve(time)}`} onClick={() => removeTime(time)}>
                   <Icon name="trash" size={18} />
                 </button>
               </li>
@@ -136,10 +149,11 @@ export const StatsPage = () => {
         )}
       </section>
 
+      {open && <SolveDialog time={open} onClose={() => setOpenAt(undefined)} />}
       {confirming && (
         <ConfirmDialog
           title={`Delete all ${times.length} times?`}
-          body="Your best, averages and history will be cleared from this device."
+          body="This session's best, averages and history will be cleared from this device."
           confirmLabel="Delete all"
           onConfirm={clearTimes}
           onClose={() => setConfirming(false)}

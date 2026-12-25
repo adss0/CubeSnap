@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { faceColorName, useScheme } from '../cube/scheme'
 import { randomScramble } from '../cube/solver'
-import { setQuiet } from '../shell/quiet'
 import { pathTo } from '../shell/router'
 import { Icon } from '../ui/Icon'
-import { averageOf, bestTime, formatTime } from './stats'
-import { addTime, removeTime, useTimes } from './times'
-import { useTimer, type TimerPhase } from './useTimer'
+import { PenaltyPicker } from './PenaltyPicker'
+import { SessionPicker } from './SessionPicker'
+import { setInspection, useSessions } from './sessions'
+import { SolveDialog } from './SolveDialog'
+import { averageOf, bestTime, formatSolve, formatTime, resultOf, type Penalty } from './stats'
+import { TimerFace } from './TimerFace'
+import { addTime, useTimes } from './times'
+import { useTimer } from './useTimer'
+import { useTimerKeys } from './useTimerKeys'
 
 type TimerPageProps = {
   /** Puts the scramble on the cube and shows how to solve it. */
@@ -14,18 +19,16 @@ type TimerPageProps = {
 }
 
 const RECENT = 5
-const HINT: Record<TimerPhase, { keyboard: string; touch: string }> = {
-  idle: { keyboard: 'Hold Space, then let go to start', touch: 'Press and hold, then let go to start' },
-  holding: { keyboard: 'Keep holding', touch: 'Keep holding' },
-  ready: { keyboard: 'Let go to start', touch: 'Let go to start' },
-  running: { keyboard: 'Press any key to stop', touch: 'Tap anywhere to stop' },
-}
 
 type Scramble = { request: number; text?: string }
 
 export const TimerPage = ({ onShowSolution }: TimerPageProps) => {
   useScheme()
   const times = useTimes()
+  const { inspection } = useSessions()
+  /** The solve on the clock, and the one opened for editing, by when they happened. */
+  const [lastAt, setLastAt] = useState<number>()
+  const [openAt, setOpenAt] = useState<number>()
   const [request, setRequest] = useState(0)
   const [result, setResult] = useState<Scramble>()
   const settled = result?.request === request
@@ -45,56 +48,40 @@ export const TimerPage = ({ onShowSolution }: TimerPageProps) => {
   }, [request])
 
   const finish = useCallback(
-    (ms: number) => {
-      addTime({ ms, scramble: scramble ?? '', at: Date.now() })
+    (ms: number, penalty?: Penalty) => {
+      const at = Date.now()
+      addTime({ ms, scramble: scramble ?? '', at, penalty })
+      setLastAt(at)
       nextScramble()
     },
     [nextScramble, scramble],
   )
-  const { display, phase, lastMs, press, release, cancel } = useTimer(finish)
-  const running = phase === 'running'
 
-  useEffect(() => {
-    setQuiet(running)
-    return () => setQuiet(false)
-  }, [running])
-
-  useEffect(() => {
-    const onDown = (event: KeyboardEvent) => {
-      if (event.repeat) {
-        if (event.key === ' ' && phase !== 'idle') event.preventDefault()
-        return
-      }
-      if (running) {
-        event.preventDefault()
-        press()
-        return
-      }
-      // A focused button or link keeps Space for itself.
-      if (event.key !== ' ' || (event.target as HTMLElement).closest('a, button:not(.timer), input, dialog')) return
-      event.preventDefault()
-      press()
-    }
-    const onUp = (event: KeyboardEvent) => {
-      if (event.key !== ' ') return
-      if (phase === 'holding' || phase === 'ready') event.preventDefault()
-      release()
-    }
-    window.addEventListener('keydown', onDown)
-    window.addEventListener('keyup', onUp)
-    window.addEventListener('blur', cancel)
-    return () => {
-      window.removeEventListener('keydown', onDown)
-      window.removeEventListener('keyup', onUp)
-      window.removeEventListener('blur', cancel)
-    }
-  }, [cancel, phase, press, release, running])
-
-  const isBest = phase === 'idle' && lastMs !== undefined && times.length > 1 && lastMs === bestTime(times)
+  const last = times.find((time) => time.at === lastAt)
+  const open = times.find((time) => time.at === openAt)
+  const resting = last ? formatSolve(last) : formatTime(0)
+  const timer = useTimer({ onStop: finish, resting, inspection })
+  useTimerKeys(timer)
+  const { phase } = timer
+  const inspecting = inspection && phase !== 'idle' && phase !== 'running'
+  const isBest = last !== undefined && times.length > 1 && resultOf(last) === bestTime(times)
   const recent = times.slice(-RECENT).reverse()
 
   return (
-    <div className="page page--fixed timer-page" data-phase={phase}>
+    <div className="page page--fixed timer-page" data-phase={phase} data-cue={timer.cue}>
+      <div className="timer-page__bar">
+        <SessionPicker />
+        <label className="switch">
+          Inspection
+          <input
+            type="checkbox"
+            role="switch"
+            checked={inspection}
+            disabled={phase !== 'idle'}
+            onChange={(event) => setInspection(event.target.checked)}
+          />
+        </label>
+      </div>
       <header className="timer-page__scramble">
         <div className="timer-page__moves" aria-live="polite">
           {scramble ? (
@@ -125,34 +112,17 @@ export const TimerPage = ({ onShowSolution }: TimerPageProps) => {
         </p>
       </header>
 
-      <button
-        type="button"
-        className="timer"
-        onPointerDown={(event) => {
-          if (event.button !== 0) return
-          event.currentTarget.setPointerCapture(event.pointerId)
-          press()
-        }}
-        onPointerUp={release}
-        onPointerCancel={cancel}
-        onContextMenu={(event) => event.preventDefault()}
-        onKeyDown={(event) => event.key === ' ' && event.preventDefault()}
-        aria-label={`Timer. Last time ${formatTime(lastMs ?? 0)}. ${HINT[phase].keyboard}.`}
-      >
-        <span ref={display} className="timer__digits">
-          {formatTime(lastMs ?? 0)}
-        </span>
-        <span className="timer__hint">
-          {isBest ? (
-            <strong>New personal best</strong>
-          ) : (
-            <>
-              <span className="timer__hint-keyboard">{HINT[phase].keyboard}</span>
-              <span className="timer__hint-touch">{HINT[phase].touch}</span>
-            </>
-          )}
-        </span>
-      </button>
+      <TimerFace timer={timer} resting={resting} inspection={inspection} note={isBest && <strong>New personal best</strong>} />
+
+      <div className="timer-page__after">
+        {inspecting ? (
+          <button type="button" className="btn btn--ghost" onClick={timer.stopInspection}>
+            Cancel inspection
+          </button>
+        ) : (
+          last && <PenaltyPicker time={last} />
+        )}
+      </div>
 
       <footer className="timer-page__footer">
         <dl className="figures">
@@ -176,11 +146,11 @@ export const TimerPage = ({ onShowSolution }: TimerPageProps) => {
                 <li key={time.at}>
                   <button
                     type="button"
-                    onClick={() => removeTime(time)}
-                    data-tip="Delete"
-                    aria-label={`${formatTime(time.ms)}. Delete this time.`}
+                    onClick={() => setOpenAt(time.at)}
+                    data-tip="Edit"
+                    aria-label={`${formatSolve(time)}. Edit this time.`}
                   >
-                    {formatTime(time.ms)}
+                    {formatSolve(time)}
                   </button>
                 </li>
               ))}
@@ -191,6 +161,8 @@ export const TimerPage = ({ onShowSolution }: TimerPageProps) => {
           </div>
         )}
       </footer>
+
+      {open && <SolveDialog time={open} onClose={() => setOpenAt(undefined)} />}
     </div>
   )
 }

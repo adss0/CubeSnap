@@ -16,21 +16,26 @@ export const STANDARD_SCHEME: Scheme = Object.fromEntries(
   COLORS.map((color) => [color, { name: color, hex: COLOR_HEX[color] }]),
 ) as Scheme
 
-const KEY = 'cubesnap:scheme:v1'
+export const SCHEME_KEY = 'cubesnap:scheme:v1'
 const HEX = /^#[0-9a-f]{6}$/i
+
+/** Fills any gaps in a saved or imported scheme with the standard colours. */
+export const parseScheme = (value: unknown): Scheme => {
+  const data = value as Partial<Record<Color, Partial<ColorStyle>>> | null
+  if (typeof data !== 'object' || data === null) return STANDARD_SCHEME
+  return Object.fromEntries(
+    COLORS.map((color) => {
+      const style = data[color]
+      const name = typeof style?.name === 'string' && style.name.trim() ? style.name.trim() : STANDARD_SCHEME[color].name
+      const hex = typeof style?.hex === 'string' && HEX.test(style.hex) ? style.hex : STANDARD_SCHEME[color].hex
+      return [color, { name, hex }]
+    }),
+  ) as Scheme
+}
 
 const load = (): Scheme => {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Record<Color, Partial<ColorStyle>>> | null
-    if (!data) return STANDARD_SCHEME
-    return Object.fromEntries(
-      COLORS.map((color) => {
-        const style = data[color]
-        const name = typeof style?.name === 'string' && style.name.trim() ? style.name.trim() : STANDARD_SCHEME[color].name
-        const hex = typeof style?.hex === 'string' && HEX.test(style.hex) ? style.hex : STANDARD_SCHEME[color].hex
-        return [color, { name, hex }]
-      }),
-    ) as Scheme
+    return parseScheme(JSON.parse(localStorage.getItem(SCHEME_KEY) ?? 'null'))
   } catch {
     return STANDARD_SCHEME
   }
@@ -44,8 +49,8 @@ export const getScheme = (): Scheme => current
 export const setScheme = (scheme: Scheme) => {
   current = scheme
   try {
-    if (scheme === STANDARD_SCHEME) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, JSON.stringify(scheme))
+    if (scheme === STANDARD_SCHEME) localStorage.removeItem(SCHEME_KEY)
+    else localStorage.setItem(SCHEME_KEY, JSON.stringify(scheme))
   } catch {
     // Not saved, but still used for this visit.
   }

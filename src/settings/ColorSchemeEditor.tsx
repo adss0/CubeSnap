@@ -39,6 +39,7 @@ export const ColorSchemeEditor = () => {
               <span className="scheme__face">{FACE_NAME[face]}</span>
               <input
                 type="text"
+                className="field"
                 value={style.name}
                 maxLength={16}
                 autoComplete="off"

@@ -1,0 +1,262 @@
+/* Lessons and Algorithms */
+.tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: -12px;
+}
+
+.tabs a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-weight: 500;
+  transition: color var(--fast);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .tabs a:hover {
+    color: var(--text);
+  }
+}
+
+.trainer__count {
+  font-size: 0.875rem;
+}
+
+/* Cases */
+.case-group + .case-group {
+  margin-top: 40px;
+}
+
+.case-group header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.case-group h2 {
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+}
+
+.case-group header p {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.case-group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+}
+
+.case-group li + li {
+  border-top: 1px solid var(--line);
+}
+
+.case-group li a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 10px 12px;
+  margin-left: -12px;
+  border-radius: var(--r-m);
+  transition: background-color var(--fast);
+}
+
+@media (hover: hover) {
+  .case-group li a:hover {
+    background: var(--card);
+  }
+}
+
+.case-group .lesson-glyph {
+  width: 56px;
+}
+
+.case-group strong {
+  display: block;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.case-group__moves {
+  color: var(--text-2);
+  font: 400 0.8125rem/1.5 var(--mono);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.tick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.case-figures {
+  margin-top: 28px;
+}
+
+@media (max-width: 899px) {
+  .case-figures {
+    margin: 16px 0;
+  }
+}
+
+/* Practice */
+.drill {
+  display: grid;
+  height: calc(100dvh - var(--nav-h));
+  padding-top: var(--safe-t);
+  animation-name: fade;
+}
+
+.drill__case {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.drill__case header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  color: var(--text-2);
+}
+
+.drill__cube {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 48%, #1c1e24, transparent);
+}
+
+.drill__setup {
+  display: grid;
+  gap: 6px;
+  padding: 12px 24px 32px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.drill__moves {
+  color: var(--text);
+  font: 500 1.125rem/1.5 var(--mono);
+  text-wrap: balance;
+}
+
+.drill__setup .drill__moves {
+  min-height: 3em;
+  animation: rise var(--medium) var(--ease-out);
+}
+
+.drill__clock {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.drill .timer__digits {
+  font-size: clamp(4rem, 10vw, 9rem);
+}
+
+.drill__clock footer {
+  display: grid;
+  gap: 12px;
+  padding: 0 24px 24px;
+}
+
+.drill__answer {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  min-height: 84px;
+  text-align: center;
+}
+
+.drill__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.drill__case,
+.drill__clock footer {
+  transition: opacity var(--medium);
+}
+
+[data-phase='running'] .drill__case,
+[data-phase='running'] .drill__clock footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .drill {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .drill__clock {
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 899px) {
+  .drill {
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .drill__setup {
+    padding: 4px 20px 8px;
+  }
+
+  .drill__moves {
+    font-size: 1rem;
+  }
+
+  .drill__clock {
+    border-top: 1px solid var(--line);
+  }
+
+  .drill__clock footer {
+    padding: 0 20px 16px;
+  }
+
+  .drill__answer {
+    min-height: 52px;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 520px) {
+  .drill {
+    grid-template: minmax(0, 1fr) / 1fr 1fr;
+  }
+
+  .drill__clock {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}

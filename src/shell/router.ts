@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const PAGES = ['home', 'solve', 'scan', 'learn', 'timer', 'stats', 'settings'] as const
+export const PAGES = ['home', 'solve', 'scan', 'learn', 'trainer', 'timer', 'stats', 'settings'] as const
 export type Page = (typeof PAGES)[number]
 
 /** Hash routes, so every page works on a static host and offline without server rewrites. */

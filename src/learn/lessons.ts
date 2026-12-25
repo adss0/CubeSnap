@@ -9,6 +9,8 @@ export type Demo = {
   /** Stickers that stay coloured, as positions on a solved cube. The rest are greyed out. */
   show: readonly number[]
   view?: CameraView
+  /** Hold the cube with yellow on top and green in front, as the algorithm trainer does. */
+  yellowTop?: boolean
 }
 
 export type LessonStep = { title: string; text: string; demo: Demo }

@@ -1,3 +1,4 @@
+import { BackupSection } from '../backup/BackupSection'
 import { ColorSchemeEditor } from './ColorSchemeEditor'
 import { InstallSection } from './InstallSection'
 
@@ -15,6 +16,16 @@ export const SettingsPage = () => (
         </p>
       </div>
       <ColorSchemeEditor />
+    </section>
+    <section>
+      <div>
+        <h2>Backup</h2>
+        <p className="muted">
+          Everything is kept in this browser, so clearing its data deletes it. Save a file now and then, or use one to move to
+          another device.
+        </p>
+      </div>
+      <BackupSection />
     </section>
     <section>
       <div>

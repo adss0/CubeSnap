@@ -4,6 +4,7 @@ import { LESSONS } from '../learn/lessons'
 import { useFinishedLessons } from '../learn/progress'
 import { EmptyTimes } from '../practice/EmptyTimes'
 import { averageOf, bestTime, formatTime } from '../practice/stats'
+import { useSessions } from '../practice/sessions'
 import { useTimes } from '../practice/times'
 import { TrendChart } from '../practice/TrendChart'
 import { pathTo } from '../shell/router'
@@ -53,11 +54,15 @@ export const HomePage = ({ session }: { session: CubeSession }) => (
 
 const TimesPanel = () => {
   const times = useTimes()
+  const { sessions, current } = useSessions()
+  const session = sessions.length > 1 ? sessions.find((s) => s.id === current)?.name : undefined
   if (times.length === 0) return <EmptyTimes />
   return (
     <section className="home__times" aria-labelledby="times-title">
       <header>
-        <h2 id="times-title">Your times</h2>
+        <h2 id="times-title">
+          Your times{session && <span className="home__session"> in {session}</span>}
+        </h2>
         <a className="text-btn" href={pathTo('stats')}>
           All statistics
         </a>
@@ -80,7 +85,7 @@ const TimesPanel = () => {
           <dd>{times.length}</dd>
         </div>
       </dl>
-      {times.length > 1 && <TrendChart times={times.slice(-RECENT_SOLVES)} height={170} />}
+      {times.length > 1 && bestTime(times.slice(-RECENT_SOLVES)) !== undefined && <TrendChart times={times.slice(-RECENT_SOLVES)} height={170} />}
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { pathTo } from '../shell/router'
 import { Icon } from '../ui/Icon'
 import { LessonGlyph } from './LessonGlyph'
 import { LESSONS } from './lessons'
+import { LearnTabs } from './LearnTabs'
 import { useFinishedLessons } from './progress'
 
 export const LearnPage = () => {
@@ -13,6 +14,7 @@ export const LearnPage = () => {
   return (
     <div className="page learn">
       <header className="learn__intro">
+        <LearnTabs current="learn" />
         <h1>Solve it yourself</h1>
         <p>
           Eight short lessons, one layer at a time. They use the same method and the same hold as beginner mode, so you can

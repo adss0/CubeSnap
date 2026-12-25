@@ -244,6 +244,88 @@
   transform: translateX(16px);
 }
 
+/* Text fields and lists of choices */
+.field {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-2);
+  transition: border-color var(--fast);
+}
+
+.field:hover,
+.select select:hover {
+  border-color: var(--line-strong);
+}
+
+.select {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.select select {
+  appearance: none;
+  width: 100%;
+  max-width: 200px;
+  height: 44px;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--card);
+  color: inherit;
+  font: 500 0.9375rem/1 var(--sans);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select svg {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+/* Below 16px, iPhones zoom the page when the list opens. */
+@media (pointer: coarse) {
+  .select select {
+    font-size: 1rem;
+  }
+}
+
+.session-picker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.session-list {
+  margin-top: 16px;
+}
+
+.session-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.session-list input {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.switch input:disabled {
+  opacity: 0.4;
+}
+
 /* Range */
 input[type='range'] {
   appearance: none;

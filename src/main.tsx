@@ -7,10 +7,13 @@ import './styles/solve.css'
 import './styles/scan.css'
 import './styles/learn.css'
 import './styles/pages.css'
+import './styles/trainer.css'
+import { announceRestore } from './backup/backup.ts'
 import { App } from './shell/App.tsx'
 import { listenForInstallPrompt } from './shell/install.ts'
 
 listenForInstallPrompt()
+announceRestore()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
